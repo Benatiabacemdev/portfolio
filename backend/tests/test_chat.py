@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import pytest
@@ -28,7 +29,9 @@ def parse_sse(body: str) -> list[tuple[str, object]]:
 def client(make_settings):
     settings = make_settings(llm_provider="mock", max_message_chars=50, max_history_turns=2)
     app.dependency_overrides[get_settings] = lambda: settings
-    app.state.system_prompts = {"fr": "PROMPT SYSTÈME"}  # le lifespan (lecture du vrai CV) n'est pas lancé
+    # Le lifespan (lecture du vrai CV) n'est pas lancé : on prépare l'état à la main.
+    app.state.system_prompts = {"fr": "PROMPT SYSTÈME"}
+    app.state.llm_semaphore = asyncio.Semaphore(settings.llm_max_concurrency)
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -114,3 +117,20 @@ def test_une_erreur_du_fournisseur_devient_un_evenement_error(client, monkeypatc
     assert events[-1][0] == "error"
     assert "sk-123" not in response.text  # le détail interne ne part pas au navigateur
     assert "Question confidentielle" not in caplog.text  # ni la question dans les logs
+
+
+def test_trop_de_messages_dans_la_requete_refuse_avec_422(client):
+    messages = [{"role": "user", "content": "q"}] * 101
+    assert ask(client, messages).status_code == 422
+
+
+def test_un_fournisseur_trop_lent_devient_un_evenement_error(client, monkeypatch, make_settings):
+    app.dependency_overrides[get_settings] = lambda: make_settings(llm_timeout_s=0.05)
+
+    async def slow_stream_chat(system, messages, settings):
+        await asyncio.sleep(5)
+        yield "trop tard"
+
+    monkeypatch.setitem(llm._PROVIDERS, "mock", slow_stream_chat)
+    events = parse_sse(ask(client, [{"role": "user", "content": "Bonjour"}]).text)
+    assert events == [("error", "Le service est momentanément indisponible. Réessayez dans un instant.")]

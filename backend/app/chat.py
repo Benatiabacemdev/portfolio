@@ -15,25 +15,31 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
+from app.guards import guarded_stream
 from app.llm import ChatMessage, get_stream_chat
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+# Bornes larges de la requête brute, avant tout traitement : au-delà, 422 sans rien lire de plus.
+# Les limites fines (MAX_MESSAGE_CHARS, MAX_HISTORY_TURNS) s'appliquent ensuite.
+MAX_MESSAGES_PER_REQUEST = 100
+MAX_RAW_MESSAGE_CHARS = 20_000
+
 ERROR_MESSAGE = "Le service est momentanément indisponible. Réessayez dans un instant."
 
 
 class IncomingMessage(BaseModel):
-    role: str
-    content: str
+    role: str = Field(max_length=20)
+    content: str = Field(max_length=MAX_RAW_MESSAGE_CHARS)
 
 
 class ChatRequest(BaseModel):
-    lang: str
-    messages: list[IncomingMessage]
+    lang: str = Field(max_length=10)
+    messages: list[IncomingMessage] = Field(max_length=MAX_MESSAGES_PER_REQUEST)
 
 
 class PreparedChat(BaseModel):
@@ -74,11 +80,14 @@ def prepare_chat(
 @router.post("/api/chat", response_class=EventSourceResponse)
 async def chat(
     chat: Annotated[PreparedChat, Depends(prepare_chat)],
+    request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AsyncIterator[ServerSentEvent]:
-    stream_chat = get_stream_chat(settings)
+    stream = guarded_stream(
+        get_stream_chat(settings), chat.system, chat.messages, settings, request.app.state.llm_semaphore
+    )
     try:
-        async for text in stream_chat(chat.system, chat.messages, settings):
+        async for text in stream:
             yield ServerSentEvent(data=text)
     except Exception as exc:
         # Ni la question ni la réponse dans les logs (données des visiteurs) : seulement le type d'erreur.

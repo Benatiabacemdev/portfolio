@@ -1,37 +1,27 @@
-import { formatPeriod } from "@/lib/period";
+import { getCompanyInitials } from "@/lib/initials";
+import { formatMonthPeriod } from "@/lib/period";
+import { resolvePublicFile } from "@/lib/publicFile";
 import { Section } from "../Section/Section";
 import type { SectionProps } from "../sectionProps";
-import { Tag } from "../Tag/Tag";
-import styles from "./ExperienceList.module.css";
+import { ExperienceExplorer, type ExperienceItem } from "./ExperienceExplorer";
 
-// Parcours : une ligne compacte par expérience, dépliable au clic.
-// <details>/<summary> natif : fonctionne sans JavaScript et au clavier.
-export function ExperienceList({ profile, ui }: SectionProps) {
+// Parcours (composant serveur) : prépare au build ce qui dépend du disque ou de la langue
+// (logo présent ou non, dates formatées), puis délègue l'interaction au composant client.
+export function ExperienceList({ lang, profile, ui }: SectionProps) {
+  const items: ExperienceItem[] = profile.experiences.map((xp) => ({
+    id: xp.id,
+    company: xp.company,
+    role: xp.role,
+    period: formatMonthPeriod(xp.start, xp.end, ui.experience.present, lang),
+    logoSrc: xp.logo ? resolvePublicFile(`/logos/${xp.logo}`) : null,
+    initials: getCompanyInitials(xp.company),
+    summary: xp.summary,
+    highlights: xp.highlights,
+  }));
+
   return (
     <Section id="parcours" title={ui.sections.experience}>
-      <ul className={styles.list}>
-        {profile.experiences.map((xp) => (
-          <li key={xp.id}>
-            <details className={styles.item}>
-              <summary className={styles.summary}>
-                <span className={styles.heading}>
-                  <span className={styles.company}>{xp.company}</span>
-                  <span className={styles.role}>{xp.role}</span>
-                </span>
-                <span className={styles.period}>{formatPeriod(xp.start, xp.end, ui.experience.present)}</span>
-              </summary>
-              <div className={styles.body}>
-                <p className={styles.text}>{xp.summary}</p>
-                <div className={styles.tags}>
-                  {xp.tags.map((tag) => (
-                    <Tag key={tag} name={tag} />
-                  ))}
-                </div>
-              </div>
-            </details>
-          </li>
-        ))}
-      </ul>
+      <ExperienceExplorer highlightsTitle={ui.experience.highlightsTitle} items={items} />
     </Section>
   );
 }

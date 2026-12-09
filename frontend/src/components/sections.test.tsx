@@ -1,9 +1,11 @@
 // Tests des sections de défilement de l'accueil (contenu réel ou gabarit, selon ce qui est présent).
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { site } from "@/config/site";
 import { getContent } from "@/i18n/content";
-import { formatPeriod } from "@/lib/period";
+import { getCompanyInitials } from "@/lib/initials";
+import { formatMonthPeriod } from "@/lib/period";
 import { resolvePublicFile } from "@/lib/publicFile";
 import { Certifications } from "./Certifications/Certifications";
 import { Contact } from "./Contact/Contact";
@@ -21,19 +23,53 @@ const props = { lang: "fr" as const, profile, ui };
 beforeEach(() => mockedResolve.mockReturnValue(null));
 
 describe("ExperienceList", () => {
-  test("une entrée dépliable (<details>) par expérience, toutes fermées au départ", () => {
-    const { container } = render(<ExperienceList {...props} />);
-    const details = container.querySelectorAll("details");
-    expect(details).toHaveLength(profile.experiences.length);
-    details.forEach((d) => expect(d).not.toHaveAttribute("open"));
+  test("une ligne par expérience, toutes fermées au départ", () => {
+    render(<ExperienceList {...props} />);
+    const rows = screen.getAllByRole("button");
+    expect(rows).toHaveLength(profile.experiences.length);
+    rows.forEach((row) => expect(row).toHaveAttribute("aria-expanded", "false"));
   });
 
-  test("le résumé visible montre l'entreprise, le rôle et la période", () => {
+  test("la ligne montre l'entreprise, le rôle et la période au mois près", () => {
     render(<ExperienceList {...props} />);
     const first = profile.experiences[0];
-    expect(screen.getByText(first.company)).toBeInTheDocument();
-    expect(screen.getByText(first.role)).toBeInTheDocument();
-    expect(screen.getAllByText(formatPeriod(first.start, first.end, ui.experience.present)).length).toBeGreaterThan(0);
+    const row = screen.getByRole("button", { name: new RegExp(first.company) });
+    expect(row).toHaveTextContent(first.role);
+    expect(row).toHaveTextContent(formatMonthPeriod(first.start, first.end, ui.experience.present, "fr"));
+  });
+
+  test("sans fichier de logo, les initiales de l'entreprise remplacent le logo", () => {
+    render(<ExperienceList {...props} />);
+    const first = profile.experiences[0];
+    expect(screen.getByRole("button", { name: new RegExp(first.company) })).toHaveTextContent(
+      getCompanyInitials(first.company),
+    );
+  });
+
+  test("un clic ouvre le détail (description et réalisations), un second clic le referme", async () => {
+    render(<ExperienceList {...props} />);
+    const first = profile.experiences[0];
+    const row = screen.getByRole("button", { name: new RegExp(first.company) });
+
+    await userEvent.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByRole("region", { name: new RegExp(first.company) });
+    expect(within(panel).getByText(first.summary)).toBeInTheDocument();
+    for (const h of first.highlights) expect(within(panel).getByText(h)).toBeInTheDocument();
+
+    await userEvent.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(first.summary)).not.toBeInTheDocument();
+  });
+
+  test("un clic sur une autre ligne remplace le détail affiché", async () => {
+    if (profile.experiences.length < 2) return;
+    render(<ExperienceList {...props} />);
+    const [first, second] = profile.experiences;
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(first.company) }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(second.company) }));
+    expect(screen.getByText(second.summary)).toBeInTheDocument();
+    expect(screen.queryByText(first.summary)).not.toBeInTheDocument();
   });
 
   test("est la section #parcours", () => {

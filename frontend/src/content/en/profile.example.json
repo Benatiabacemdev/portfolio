@@ -6,7 +6,12 @@
     "availability": "Disponible à partir de …",
     "location": "Région"
   },
-  "keyFigures": [{ "value": "10 ans", "label": "Libellé du chiffre clé" }],
+  "keyFigures": [
+    {
+      "value": "10 ans",
+      "label": "Libellé du chiffre clé"
+    }
+  ],
   "experiences": [
     {
       "id": "identifiant-unique",
@@ -15,20 +20,47 @@
       "start": "2020-01",
       "end": null,
       "summary": "Résumé reformulé de la mission.",
-      "tags": ["Technologie"]
+      "logo": "entreprise.svg",
+      "highlights": [
+        "Réalisation marquante, reformulée."
+      ]
     }
   ],
-  "expertise": [{ "title": "Domaine", "summary": "Savoir-faire, sans liste d'outils." }],
-  "techCategories": [{ "name": "Catégorie", "items": [{ "name": "Technologie", "logo": "technologie.svg" }] }],
-  "certifications": ["Certification"],
-  "education": ["Diplôme – École, année"],
+  "expertise": [
+    {
+      "title": "Domaine",
+      "icon": "star",
+      "summary": "Savoir-faire, sans liste d'outils."
+    }
+  ],
+  "techCategories": [
+    {
+      "name": "Catégorie",
+      "items": [
+        {
+          "name": "Technologie",
+          "logo": "technologie.svg"
+        }
+      ]
+    }
+  ],
+  "certifications": [
+    "Certification"
+  ],
+  "education": [
+    "Diplôme – École, année"
+  ],
   "missions": [
     {
       "id": "identifiant-unique",
       "title": "Titre de la mission",
       "context": "Contexte reformulé.",
-      "actions": ["Action menée"],
-      "tags": ["Technologie"]
+      "actions": [
+        "Action menée"
+      ],
+      "tags": [
+        "Technologie"
+      ]
     }
   ]
 }

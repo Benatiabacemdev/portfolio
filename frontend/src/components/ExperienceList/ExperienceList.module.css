@@ -1,3 +1,4 @@
+/* Une colonne à toutes les largeurs : le détail se déplie sous sa ligne. */
 .list {
   display: flex;
   flex-direction: column;
@@ -7,44 +8,84 @@
   list-style: none;
 }
 
-.item {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.summary {
+.row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
-  list-style: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
-/* Masque le triangle natif ; remplacé par le chevron ci-dessous. */
-.summary::-webkit-details-marker {
-  display: none;
-}
-
-.summary::after {
+/* Chevron : indique que la ligne se déplie. */
+.row::after {
   content: "▾";
   flex-shrink: 0;
   color: var(--color-muted);
   transition: transform 0.2s ease;
 }
 
-.item[open] .summary::after {
+.row:hover {
+  border-color: var(--color-primary);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Ligne ouverte : soudée au détail qui la suit. */
+.row[aria-expanded="true"] {
+  border-color: var(--color-border);
+  border-left-color: var(--color-primary);
+  border-bottom-color: transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+}
+
+.row[aria-expanded="true"]::after {
   transform: rotate(180deg);
 }
 
+.logo {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: contain;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.initials {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Client et poste sur une même ligne ; passent à la ligne seulement si la place manque (mobile). */
 .heading {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 2px 10px;
   flex: 1;
+  min-width: 0;
 }
 
 .company {
@@ -56,24 +97,81 @@
   color: var(--color-muted);
 }
 
+/* Période en pastille : repérable d'un coup d'œil dans la liste. */
 .period {
   flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  color: var(--color-primary);
   font-size: 13px;
-  color: var(--color-muted);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.body {
-  padding: 0 16px 14px;
+.panel {
+  padding: 18px 20px 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
-.text {
-  margin: 0 0 10px;
-  font-size: 14px;
+.summary {
+  margin: 0 0 16px;
   line-height: 1.6;
 }
 
-.tags {
+.subTitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.highlights {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc; /* liste imbriquée : le navigateur mettrait des cercles */
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.highlights li::marker {
+  color: var(--color-primary);
+}
+
+/* Petit écran : pas la place pour une seule ligne, la date passe sous le client et le poste. */
+@media (max-width: 639px) {
+  .row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    column-gap: 12px;
+    row-gap: 6px;
+  }
+
+  .logo {
+    grid-row: 1 / span 2;
+  }
+
+  .heading {
+    flex-direction: column;
+  }
+
+  .period {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .row::after {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
 }

@@ -1,28 +1,51 @@
 .grid {
   display: grid;
-  /* 300px mini : 3 colonnes sur ordinateur (6 domaines = 2 lignes pleines), 1 sur mobile. */
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
+  /* 280px mini : 3 colonnes sur ordinateur (6 domaines = 2 lignes pleines), 1 sur mobile. */
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 36px 40px;
   margin: 0;
-  padding: 0;
+  padding: 8px 0 0;
   list-style: none;
 }
 
-.card {
-  padding: 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Pastille teintée de la couleur principale, légèrement inclinée pour casser la grille. */
+.badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg));
+  color: var(--color-primary);
+  transform: rotate(-4deg);
+  transition: transform 0.2s ease;
+}
+
+.item:hover .badge {
+  transform: rotate(0deg) scale(1.06);
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  transform: rotate(4deg);
 }
 
 .title {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .summary {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--color-muted);
 }

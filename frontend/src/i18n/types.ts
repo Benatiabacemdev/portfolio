@@ -15,8 +15,12 @@ export type Experience = {
   start: string;
   /** Format AAAA-MM ; null = en cours */
   end: string | null;
+  /** Nom de fichier dans public/logos/ ; absent ou introuvable = initiales. */
+  logo?: string;
+  /** Description de la mission, reformulée. */
   summary: string;
-  tags: string[];
+  /** Principales réalisations, une phrase chacune. */
+  highlights: string[];
 };
 
 export type Mission = {
@@ -37,7 +41,8 @@ export type Profile = {
   };
   keyFigures: { value: string; label: string }[];
   experiences: Experience[];
-  expertise: { title: string; summary: string }[];
+  /** icon : nom d'une icône de ExpertiseGrid/icons.tsx (inconnu = étoile). */
+  expertise: { title: string; icon: string; summary: string }[];
   techCategories: { name: string; items: Tech[] }[];
   certifications: string[];
   education: string[];
@@ -62,7 +67,7 @@ export type Ui = {
     certifications: string;
     contact: string;
   };
-  experience: { present: string };
+  experience: { present: string; highlightsTitle: string };
   certifications: { certificationsTitle: string; educationTitle: string };
   contact: { text: string; linkedinCta: string; chatCta: string };
   chat: { title: string; disclaimer: string; suggestions: string[]; comingSoon: string };

@@ -23,7 +23,8 @@
     "contact": "Contact"
   },
   "experience": {
-    "present": "aujourd'hui"
+    "present": "aujourd'hui",
+    "highlightsTitle": "Principales réalisations"
   },
   "certifications": {
     "certificationsTitle": "Certifications",

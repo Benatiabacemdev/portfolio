@@ -1,0 +1,20 @@
+[project]
+name = "portfolio-backend"
+version = "0.1.0"
+description = "API du chatbot recruteur : répond uniquement à partir de cv.<lang>.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic-settings>=2.4",
+    "openai>=3.66.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

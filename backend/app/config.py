@@ -10,11 +10,17 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = REPO_ROOT / ".env"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+    # Langues servies par le chat : un fichier content/cv.<lang>.md par langue (miroir de enabledLocales du front).
+    enabled_langs: list[str] = ["fr"]
+    # En local : content/ du dépôt. Dans Docker : le dossier monté en lecture seule.
+    content_dir: Path = REPO_ROOT / "content"
 
     llm_provider: Literal["openai", "mock"] = "mock"
     openai_api_key: str = ""

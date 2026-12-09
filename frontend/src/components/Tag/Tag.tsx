@@ -3,7 +3,7 @@ import styles from "./Tag.module.css";
 
 type TagProps = {
   name: string;
-  /** Nom de fichier dans public/logos/ ; affiché seulement s'il existe au build. */
+  /** Nom de fichier dans public/logos/ (SVG ou PNG) ; affiché seulement s'il existe au build. */
   logo?: string;
 };
 
@@ -14,7 +14,7 @@ export function Tag({ name, logo }: TagProps) {
     <span className={styles.tag}>
       {/* Image décorative (alt vide) : le nom est déjà écrit à côté. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- petit SVG statique, pas besoin de next/image */}
-      {logoSrc && <img alt="" className={styles.logo} height={16} src={logoSrc} width={16} />}
+      {logoSrc && <img alt="" className={styles.logo} height={24} src={logoSrc} width={24} />}
       {name}
     </span>
   );

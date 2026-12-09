@@ -12,18 +12,18 @@ export function Contact({ lang, profile, ui }: SectionProps) {
     <Section id="contact" title={ui.sections.contact}>
       <div className={styles.card}>
         <p className={styles.text}>{ui.contact.text}</p>
-        <p className={styles.availability}>
+        {/* <p className={styles.availability}>
           {profile.identity.availability} · {profile.identity.location}
-        </p>
+        </p> */}
         <div className={styles.actions}>
           {site.linkedinUrl && (
             <a className={styles.linkedin} href={site.linkedinUrl} rel="noopener noreferrer" target="_blank">
               {ui.contact.linkedinCta}
             </a>
           )}
-          <Link className={styles.chat} href={localePath(lang, "/chat/")}>
+          {/* <Link className={styles.chat} href={localePath(lang, "/chat/")}>
             <span aria-hidden="true">💬</span> {ui.contact.chatCta}
-          </Link>
+          </Link> */}
         </div>
       </div>
     </Section>

@@ -18,12 +18,12 @@ test("les ancres de l'accueil fonctionnent depuis n'importe quelle page", () => 
   renderHeader();
   expect(screen.getByRole("link", { name: ui.nav.experience })).toHaveAttribute("href", "/#parcours");
   expect(screen.getByRole("link", { name: ui.nav.expertise })).toHaveAttribute("href", "/#expertise");
+  expect(screen.getByRole("link", { name: ui.nav.technologies })).toHaveAttribute("href", "/#technologies");
   expect(screen.getByRole("link", { name: ui.nav.contact })).toHaveAttribute("href", "/#contact");
 });
 
-test("missions et chat sont des pages dédiées", () => {
+test("le chat est une page dédiée", () => {
   renderHeader();
-  expect(screen.getByRole("link", { name: ui.nav.missions })).toHaveAttribute("href", "/missions/");
   expect(screen.getByRole("link", { name: ui.nav.chat })).toHaveAttribute("href", "/chat/");
 });
 

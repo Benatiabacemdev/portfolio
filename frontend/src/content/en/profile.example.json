@@ -33,15 +33,10 @@
       "summary": "Savoir-faire, sans liste d'outils."
     }
   ],
-  "techCategories": [
+  "technologies": [
     {
-      "name": "Catégorie",
-      "items": [
-        {
-          "name": "Technologie",
-          "logo": "technologie.svg"
-        }
-      ]
+      "name": "Technologie",
+      "logo": "technologie.svg"
     }
   ],
   "certifications": [

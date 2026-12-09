@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 
-import { Certifications } from "@/components/Certifications/Certifications";
 import { Contact } from "@/components/Contact/Contact";
 import { ExperienceList } from "@/components/ExperienceList/ExperienceList";
 import { ExpertiseGrid } from "@/components/ExpertiseGrid/ExpertiseGrid";
@@ -15,6 +14,5 @@ export const homeSections: ComponentType<SectionProps>[] = [
   ExperienceList,
   ExpertiseGrid,
   TechGrid,
-  Certifications,
   Contact,
 ];

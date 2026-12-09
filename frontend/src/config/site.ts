@@ -5,5 +5,5 @@ export const site = {
   /** Côté du bouton de chat flottant (Tâche 7) : à trancher en fin de projet. */
   chatButtonSide: "right" as "right" | "left",
   /** Lien LinkedIn (section Contact) : à compléter. */
-  linkedinUrl: "",
+  linkedinUrl: "https://www.linkedin.com/in/bacem-ben-atia",
 };

@@ -90,13 +90,11 @@ describe("ExpertiseGrid", () => {
 });
 
 describe("TechGrid", () => {
-  test("est la section #technologies et range les technologies par catégorie", () => {
+  test("est la section #technologies et liste les technologies dans l'ordre", () => {
     render(<TechGrid {...props} />);
     expect(screen.getByRole("region", { name: ui.sections.technologies })).toHaveAttribute("id", "technologies");
-    for (const category of profile.techCategories) {
-      const list = screen.getByRole("list", { name: category.name });
-      expect(within(list).getAllByRole("listitem")).toHaveLength(category.items.length);
-    }
+    const items = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(profile.technologies.map((tech) => tech.name));
   });
 });
 

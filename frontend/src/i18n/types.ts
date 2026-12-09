@@ -43,7 +43,7 @@ export type Profile = {
   experiences: Experience[];
   /** icon : nom d'une icône de ExpertiseGrid/icons.tsx (inconnu = étoile). */
   expertise: { title: string; icon: string; summary: string }[];
-  techCategories: { name: string; items: Tech[] }[];
+  technologies: Tech[];
   certifications: string[];
   education: string[];
   missions: Mission[];
@@ -54,7 +54,7 @@ export type Ui = {
   nav: {
     experience: string;
     expertise: string;
-    missions: string;
+    technologies: string;
     chat: string;
     contact: string;
   };

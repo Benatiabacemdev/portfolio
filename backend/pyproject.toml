@@ -18,3 +18,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Les tests « llm » appellent le vrai fournisseur et coûtent des tokens : exclus par défaut.
+# Les lancer exprès avec : uv run pytest -m llm
+addopts = '-m "not llm"'
+markers = ["llm: appelle le vrai fournisseur LLM (payant, lent, réponses non déterministes)"]

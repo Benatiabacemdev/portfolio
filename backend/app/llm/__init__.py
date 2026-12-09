@@ -14,4 +14,8 @@ def get_stream_chat(settings: Settings) -> StreamChat:
     return _PROVIDERS[settings.llm_provider]
 
 
-__all__ = ["ChatMessage", "StreamChat", "get_stream_chat"]
+async def close_providers() -> None:
+    await openai_provider.close_clients()
+
+
+__all__ = ["ChatMessage", "StreamChat", "close_providers", "get_stream_chat"]

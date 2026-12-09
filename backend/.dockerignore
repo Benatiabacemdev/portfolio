@@ -1,0 +1,7 @@
+# Seuls pyproject.toml, uv.lock et app/ entrent dans l'image.
+.venv/
+**/__pycache__/
+.pytest_cache/
+tests/
+.env
+*.md

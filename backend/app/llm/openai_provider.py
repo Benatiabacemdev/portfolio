@@ -6,18 +6,29 @@
 """
 
 from collections.abc import AsyncIterator
-from functools import lru_cache
 
 from openai import AsyncOpenAI
 
 from app.config import Settings
 from app.llm.base import ChatMessage
 
+# Un client par configuration, réutilisé d'un appel à l'autre (il garde ses connexions HTTP ouvertes).
+_clients: dict[tuple[str, float, int], AsyncOpenAI] = {}
 
-@lru_cache
+
 def _client(api_key: str, timeout_s: float, max_retries: int) -> AsyncOpenAI:
     # Créé au premier appel, pas à l'import : sans clé, le mode mock et les tests fonctionnent.
-    return AsyncOpenAI(api_key=api_key, timeout=timeout_s, max_retries=max_retries)
+    key = (api_key, timeout_s, max_retries)
+    if key not in _clients:
+        _clients[key] = AsyncOpenAI(api_key=api_key, timeout=timeout_s, max_retries=max_retries)
+    return _clients[key]
+
+
+async def close_clients() -> None:
+    """Ferme les connexions HTTP ouvertes, dans la boucle asyncio qui les a créées (arrêt du serveur, tests)."""
+    for client in _clients.values():
+        await client.close()
+    _clients.clear()
 
 
 async def stream_chat(system: str, messages: list[ChatMessage], settings: Settings) -> AsyncIterator[str]:

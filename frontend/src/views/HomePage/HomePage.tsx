@@ -1,3 +1,4 @@
+import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
 import type { Locale } from "@/i18n/config";
 import { getContent } from "@/i18n/content";
 import { homeSections } from "./sections";
@@ -8,6 +9,7 @@ export function HomePage({ lang }: { lang: Locale }) {
 
   return (
     <>
+      <ScrollToTop />
       {homeSections.map((Section, index) => (
         <Section key={index} lang={lang} profile={profile} ui={ui} />
       ))}

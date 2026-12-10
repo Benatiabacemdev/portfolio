@@ -38,10 +38,24 @@
   "chat": {
     "title": "[EN] …",
     "disclaimer": "[EN] …",
+    "intro": "[EN] …",
+    "suggestionsTitle": "[EN] …",
     "suggestions": [
       "[EN] …"
     ],
-    "comingSoon": "[EN] …"
+    "inputLabel": "[EN] …",
+    "placeholder": "[EN] …",
+    "send": "[EN] …",
+    "stop": "[EN] …",
+    "userLabel": "[EN] …",
+    "assistantLabel": "[EN] …",
+    "thinking": "[EN] …",
+    "errors": {
+      "rejected": "[EN] …",
+      "rateLimited": "[EN] …",
+      "unavailable": "[EN] …",
+      "interrupted": "[EN] …"
+    }
   },
   "missions": {
     "title": "[EN] …"

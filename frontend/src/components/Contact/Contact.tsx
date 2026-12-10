@@ -7,7 +7,7 @@ import type { SectionProps } from "../sectionProps";
 import styles from "./Contact.module.css";
 
 // Contact public uniquement : LinkedIn (si configuré) et le chat. Jamais d'e-mail ni de téléphone.
-export function Contact({ lang, profile, ui }: SectionProps) {
+export function Contact({ lang, ui }: SectionProps) {
   return (
     <Section id="contact" title={ui.sections.contact}>
       <div className={styles.card}>
@@ -21,9 +21,9 @@ export function Contact({ lang, profile, ui }: SectionProps) {
               {ui.contact.linkedinCta}
             </a>
           )}
-          {/* <Link className={styles.chat} href={localePath(lang, "/chat/")}>
+          <Link className={styles.chat} href={localePath(lang, "/chat/")}>
             <span aria-hidden="true">💬</span> {ui.contact.chatCta}
-          </Link> */}
+          </Link>
         </div>
       </div>
     </Section>

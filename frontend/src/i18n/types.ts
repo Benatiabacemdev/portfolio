@@ -1,6 +1,8 @@
 // Forme des contenus par langue (src/content/<lang>/*.json).
 // Chaque langue doit respecter ces types : TypeScript signale toute clé manquante.
 
+import type { ChatErrorKind } from "@/lib/chatStream";
+
 export type Tech = {
   name: string;
   /** Nom de fichier dans public/logos/ ; absent = texte seul. */
@@ -70,7 +72,27 @@ export type Ui = {
   experience: { present: string; highlightsTitle: string };
   certifications: { certificationsTitle: string; educationTitle: string };
   contact: { text: string; linkedinCta: string; chatCta: string };
-  chat: { title: string; disclaimer: string; suggestions: string[]; comingSoon: string };
+  chat: {
+    /** h1 de la page /chat, lu par les lecteurs d'écran seulement (masqué à l'écran). */
+    title: string;
+    /** Mention sous le titre ; vide = non affichée. */
+    disclaimer: string;
+    /** Mot d'accueil sous la photo, à la première personne. */
+    intro: string;
+    suggestionsTitle: string;
+    suggestions: string[];
+    inputLabel: string;
+    placeholder: string;
+    send: string;
+    stop: string;
+    /** Noms des auteurs des messages, lus par les lecteurs d'écran. */
+    userLabel: string;
+    assistantLabel: string;
+    /** Affiché tant que le premier morceau de la réponse n'est pas arrivé. */
+    thinking: string;
+    /** Un message par cause d'échec (src/lib/chatStream.ts). */
+    errors: Record<ChatErrorKind, string>;
+  };
   missions: { title: string };
   theme: { toggleLabel: string };
   footer: { text: string };

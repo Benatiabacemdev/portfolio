@@ -14,7 +14,6 @@ import styles from "./Hero.module.css";
 // transformation : la description et les actions s'estompent, la photo et le titre se centrent,
 // les chiffres clés arrivent à gauche et à droite de la photo.
 // Le nom n'est pas répété ici : il est déjà dans la barre du haut.
-// id="hero" : le bouton de chat flottant (Tâche 7) apparaîtra quand cette section sort de l'écran.
 export function Hero({ lang, profile, ui }: SectionProps) {
   const { identity, keyFigures } = profile;
   // La photo n'est pas dans Git : si elle manque au build, on affiche les initiales.

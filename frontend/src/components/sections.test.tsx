@@ -131,10 +131,9 @@ describe("Contact", () => {
     site.linkedinUrl = originalUrl;
   });
 
-  test("est la section #contact, rappelle la disponibilité et propose le chat", () => {
+  test("est la section #contact et propose le chat", () => {
     render(<Contact {...props} />);
     expect(screen.getByRole("region", { name: ui.sections.contact })).toHaveAttribute("id", "contact");
-    expect(screen.getByText(new RegExp(profile.identity.availability))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: new RegExp(ui.contact.chatCta) })).toHaveAttribute("href", "/chat/");
   });
 

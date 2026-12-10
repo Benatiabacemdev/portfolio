@@ -36,14 +36,28 @@
     "chatCta": "Poser une question à mon IA"
   },
   "chat": {
-    "title": "Discuter avec mon IA",
-    "disclaimer": "Cet assistant répond uniquement à partir de mon CV.",
+    "title": "Discuter avec l'assistant IA de Bacem",
+    "disclaimer": "",
+    "intro": "Bonjour, je suis Bacem. Bienvenue sur mon portfolio interactif ! Voici mon assistant IA : il répond à vos questions sur mon parcours uniquement à partir de mon CV. N'hésitez pas à me contacter directement si vous avez d'autres questions.",
+    "suggestionsTitle": "Exemples de questions",
     "suggestions": [
-      "Quelles migrations SharePoint as-tu menées ?",
-      "Quelle est ton expérience dans la banque ?",
-      "Quand es-tu disponible ?"
+      "Quelles migrations SharePoint Bacem a-t-il menées ?",
+      "Quels projets Microsoft 365 Bacem a-t-il réalisés ?",
+      "Quelles compétences techniques Bacem possède-t-il ?"
     ],
-    "comingSoon": "Bientôt disponible"
+    "inputLabel": "Votre question",
+    "placeholder": "Posez une question sur son parcours…",
+    "send": "Envoyer",
+    "stop": "Arrêter",
+    "userLabel": "Vous",
+    "assistantLabel": "Assistant IA",
+    "thinking": "Rédaction de la réponse…",
+    "errors": {
+      "rejected": "Cette question n'a pas pu être envoyée. Raccourcissez-la et réessayez.",
+      "rateLimited": "Trop de questions en peu de temps. Patientez une minute avant de réessayer.",
+      "unavailable": "L'assistant est momentanément indisponible. Réessayez dans un instant.",
+      "interrupted": "La réponse a été interrompue. Réessayez."
+    }
   },
   "missions": {
     "title": "Missions"

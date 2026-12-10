@@ -1,0 +1,158 @@
+/*
+ * Conversation : messages empilés, champ de saisie collé en bas de l'écran.
+ * La page entière défile (comme l'accueil) ; seul le formulaire reste visible.
+ */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.user,
+.assistant {
+  display: flex;
+}
+
+.user {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: min(80%, 640px);
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Question du visiteur : texte brut, retours à la ligne gardés. */
+.plain {
+  white-space: pre-wrap;
+}
+
+/* Réponse du bot (MarkdownText) : espacement entre paragraphes et listes, pas autour. */
+.paragraph,
+.list {
+  margin: 0 0 8px;
+}
+
+.paragraph:last-child,
+.list:last-child {
+  margin-bottom: 0;
+}
+
+.list {
+  padding-left: 20px;
+}
+
+.user .bubble {
+  background: var(--color-primary);
+  color: var(--color-surface);
+  border-bottom-right-radius: 4px;
+}
+
+.assistant .bubble {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom-left-radius: 4px;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  border-color: var(--color-primary);
+}
+
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid #b42318;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: #b42318;
+}
+
+.form {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 12px 0 16px;
+  background: var(--color-bg);
+}
+
+.input {
+  flex: 1;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.send,
+.stop {
+  padding: 12px 18px;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.send {
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stop {
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

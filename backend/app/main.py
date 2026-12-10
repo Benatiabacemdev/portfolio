@@ -4,6 +4,7 @@ import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.chat import router as chat_router
 from app.config import get_settings
@@ -22,8 +23,20 @@ async def lifespan(app: FastAPI):
     await close_providers()
 
 
+def configure_cors(app: FastAPI, origins: list[str]) -> None:
+    """Sans origine configurée (production), aucun middleware : seule la même origine peut appeler l'API."""
+    if origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+        )
+
+
 app = FastAPI(title="Portfolio chat API", docs_url=None, redoc_url=None, lifespan=lifespan)
 app.include_router(chat_router)
+configure_cors(app, get_settings().cors_origins)
 
 
 @app.get("/api/health")

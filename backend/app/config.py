@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     mock_delay_s: float = 3
     max_message_chars: int = 1000
     max_history_turns: int = 10
+    # Développement seulement (next dev sur un autre port). Vide en production : Nginx sert site et API sur la même origine.
+    cors_origins: list[str] = []
 
 
 @lru_cache

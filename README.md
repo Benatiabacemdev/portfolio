@@ -1,0 +1,130 @@
+# Portfolio et assistant IA recruteur
+
+Site portfolio professionnel accompagné d'un chatbot qui répond aux questions des recruteurs
+**uniquement à partir du CV**. Il n'invente rien, refuse les sujets hors CV et ne donne jamais de coordonnées.
+
+- **Portfolio** : une page d'accueil en long défilement (chiffres clés, parcours, expertise,
+  technologies, certifications, contact) et une page `/chat`.
+- **Chat** : les réponses arrivent en streaming (SSE). Le serveur ne garde aucun état : le navigateur
+  renvoie l'historique à chaque question.
+- **Bilingue par conception** : le français est à la racine (`/`), l'anglais est prévu sous `/en/`.
+
+Le projet utilise autant que possible les technologies du CV qu'il présente (React, TypeScript, Python).
+
+## Architecture
+
+```
+Navigateur
+   │
+   ▼
+proxy (Nginx)
+   ├── /        → site statique (export Next.js, construit dans l'image)
+   └── /api/*   → backend (FastAPI)
+                     ├── lit content/cv.<lang>.md (monté en lecture seule)
+                     └── POST /api/chat → fournisseur LLM (OpenAI ou mock)
+```
+
+| Dossier | Contenu |
+|---|---|
+| `frontend/` | Next.js (React + TypeScript, App Router) en **export statique** : aucun Node en production |
+| `backend/` | FastAPI 100 % async, géré par `uv` : `GET /api/health`, `POST /api/chat` (SSE) |
+| `deploy/nginx/` | Image du proxy : build du front (Node) puis Nginx sans root avec seulement `out/` |
+| `content/` | `cv.<lang>.md` : la source des faits pour le chat (**jamais commité**) |
+| `docker-compose.yml` | Services `proxy` et `backend` |
+
+## Fichiers privés à fournir
+
+Ces fichiers sont gitignorés : ils contiennent des données personnelles ou le contenu réel.
+Copiez-les à la main sur chaque machine qui lance ou construit le projet (poste de dev, VPS).
+
+| Fichier | Rôle | Sans lui |
+|---|---|---|
+| `.env` (racine) | Configuration, clé OpenAI. Modèle : `.env.example` | Backend en mode `mock` (gratuit) |
+| `content/cv.fr.md` | CV détaillé, lu par le chat | Le backend refuse de démarrer |
+| `frontend/src/content/fr/profile.json` | Contenu affiché par le site. Modèle : `profile.example.json` | En dev : le gabarit s'affiche. **Dans Docker : le build échoue** |
+| `frontend/public/photo*` | Photo du hero | Les initiales s'affichent à la place |
+
+```bash
+cp .env.example .env                                   # puis renseigner OPENAI_API_KEY si besoin
+cp frontend/src/content/fr/profile.example.json frontend/src/content/fr/profile.json
+```
+
+> Aucun téléphone, adresse postale ni e-mail ne doit figurer dans `content/`, sur le site ou dans les logs.
+
+## Prérequis
+
+- Docker (Docker Desktop sous Windows : à lancer avant `docker compose`)
+- Pour le développement sans Docker : Node 22, Python 3.12, [uv](https://docs.astral.sh/uv/)
+
+## Lancer avec Docker
+
+```bash
+docker compose up --build -d      # construit et lance proxy + backend
+docker compose ps                 # état et healthchecks
+docker compose logs -f proxy      # journaux (ou backend)
+docker compose down               # arrêt
+```
+
+| URL | Service |
+|---|---|
+| http://localhost:8088 | Site (proxy Nginx). Port modifiable : `PROXY_PORT` dans `.env` |
+| http://localhost:8000/api/health | Backend direct, exposé sur `127.0.0.1` seulement. Port : `BACKEND_PORT` |
+
+Lancer un seul service : `docker compose up --build -d proxy` (ou `backend`).
+Si un `uvicorn` local occupe déjà le port 8000 : `BACKEND_PORT=8001 docker compose up -d backend`.
+
+> **En cours (Phase 3)** : le proxy ne transmet pas encore `/api/*` au backend.
+> Le chat ne fonctionne donc pas encore sur le port 8088 ; utilisez le mode développement ci-dessous.
+
+## Développement local (sans Docker)
+
+**Backend** (dans `backend/`) :
+
+```bash
+uv sync
+uv run uvicorn app.main:app --reload            # http://localhost:8000, fournisseur lu dans .env
+LLM_PROVIDER=mock uv run uvicorn app.main:app --reload    # forcer le mode mock (Git Bash)
+```
+
+En PowerShell : `$env:LLM_PROVIDER='mock'; uv run uvicorn app.main:app --reload`.
+
+**Front** (dans `frontend/`) : le front de dev (port 3000) appelle le backend (port 8000), il faut donc :
+
+- `frontend/.env.local` : `NEXT_PUBLIC_API_BASE=http://localhost:8000`
+- `.env` à la racine : `CORS_ORIGINS=["http://localhost:3000"]`
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # export statique dans frontend/out/
+```
+
+Sous Windows, si PowerShell bloque `npm` (stratégie d'exécution) : utilisez `npm.cmd run dev`.
+
+## Tests
+
+```bash
+cd frontend && npm test             # Jest + Testing Library
+cd frontend && npm run lint && npx tsc --noEmit
+
+cd backend && uv run pytest         # rapides, sans réseau (fournisseur mock ou simulé)
+cd backend && uv run pytest -m llm  # vrai fournisseur : payant (≈ 20 s avec gpt-4o-mini)
+```
+
+Les tests `llm` vérifient le comportement du vrai bot : fidélité au CV, refus de donner des coordonnées,
+refus des questions hors sujet, résistance aux tentatives d'injection. Relancez-les après chaque
+changement des consignes (`backend/app/prompt.py`), du modèle ou du CV.
+
+## Configuration
+
+Toutes les variables sont décrites dans `.env.example`. Les principales :
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `LLM_PROVIDER` | `mock` | `mock` (gratuit) ou `openai` |
+| `OPENAI_API_KEY` | – | Clé OpenAI (si `LLM_PROVIDER=openai`) |
+| `LLM_MODEL` | `gpt-4o-mini` | Modèle utilisé |
+| `LLM_TIMEOUT_S` | `30` | Délai maximal d'une réponse complète |
+| `LLM_MAX_CONCURRENCY` | `20` | Appels simultanés au fournisseur |
+| `CORS_ORIGINS` | vide | Dev seulement. En production, le site et l'API partagent la même origine |
+| `PROXY_PORT` / `BACKEND_PORT` | `8088` / `8000` | Ports locaux |

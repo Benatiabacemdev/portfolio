@@ -17,9 +17,18 @@ const CONTENT_DIR = path.join(process.cwd(), "src", "content");
  * - profile.json : contenu réel, local, gitignoré ;
  * - profile.example.json : gabarit commité, utilisé si le réel est absent (clone Git, CI).
  * La structure est vérifiée par les tests (src/i18n/content.test.ts).
+ *
+ * REQUIRE_PROFILE=1 (posé par l'image Docker de production) interdit le repli sur le gabarit :
+ * un profile.json oublié sur le VPS fait échouer le build au lieu de publier le faux profil.
  */
 export function loadProfile(lang: Locale, contentDir: string = CONTENT_DIR): Profile {
   const real = path.join(contentDir, lang, "profile.json");
+  if (!fs.existsSync(real) && process.env.REQUIRE_PROFILE === "1") {
+    throw new Error(
+      `REQUIRE_PROFILE=1 : ${path.join("src", "content", lang, "profile.json")} est absent. ` +
+        "Copiez le profil réel avant le build (il est gitignoré).",
+    );
+  }
   const file = fs.existsSync(real) ? real : path.join(contentDir, lang, "profile.example.json");
   return JSON.parse(fs.readFileSync(file, "utf8")) as Profile;
 }

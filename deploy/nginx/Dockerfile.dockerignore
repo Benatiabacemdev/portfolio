@@ -1,0 +1,20 @@
+# Associé automatiquement à deploy/nginx/Dockerfile (BuildKit) : n'affecte pas les autres images.
+# Liste blanche : tout est exclu, puis on autorise le strict nécessaire.
+*
+
+!deploy/nginx/default.conf
+
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/next.config.ts
+!frontend/tsconfig.json
+!frontend/src/
+!frontend/public/
+
+# Jamais dans l'image, même sous un dossier autorisé :
+# - frontend/.env.local (NEXT_PUBLIC_API_BASE=http://localhost:8000) n'est pas dans la liste blanche ;
+# - tests, notes et fichiers de travail.
+**/*.test.ts
+**/*.test.tsx
+**/__snapshots__
+frontend/public/**/*.md

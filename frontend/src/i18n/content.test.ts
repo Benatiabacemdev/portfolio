@@ -69,6 +69,24 @@ describe("loadProfile", () => {
     fs.writeFileSync(path.join(dir, "fr", "profile.json"), JSON.stringify({ identity: { name: "Réel" } }));
     expect(loadProfile("fr", dir).identity.name).toBe("Réel");
   });
+
+  describe("avec REQUIRE_PROFILE=1 (image Docker de production)", () => {
+    beforeEach(() => {
+      process.env.REQUIRE_PROFILE = "1";
+    });
+    afterEach(() => {
+      delete process.env.REQUIRE_PROFILE;
+    });
+
+    test("échoue si profile.json est absent, au lieu de publier le gabarit", () => {
+      expect(() => loadProfile("fr", dir)).toThrow(/profile\.json/);
+    });
+
+    test("lit profile.json s'il existe", () => {
+      fs.writeFileSync(path.join(dir, "fr", "profile.json"), JSON.stringify({ identity: { name: "Réel" } }));
+      expect(loadProfile("fr", dir).identity.name).toBe("Réel");
+    });
+  });
 });
 
 test.each(locales)("le profil chargé pour %s a la même structure que son gabarit", (lang) => {

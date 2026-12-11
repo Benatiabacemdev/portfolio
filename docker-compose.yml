@@ -1,6 +1,20 @@
-# Lancement : docker compose up --build -d
-# Le service proxy (Nginx : site statique + /api/* vers le backend) sera ajouté en Phase 3.
+# Lancement : docker compose up --build -d, puis http://localhost:8088
 services:
+  # Nginx : site statique (build Next.js dans l'image). /api/* vers le backend : étape suivante.
+  proxy:
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+    ports:
+      - "${PROXY_PORT:-8088}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+
   backend:
     build: ./backend
     env_file:

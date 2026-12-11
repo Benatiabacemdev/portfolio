@@ -1,6 +1,7 @@
 # Lancement : docker compose up --build -d, puis http://localhost:8088
 services:
-  # Nginx : site statique (build Next.js dans l'image). /api/* vers le backend : étape suivante.
+  # Nginx : site statique (build Next.js dans l'image) et /api/* vers le backend.
+  # Pas de depends_on : le site doit démarrer et rester servi même si le backend est arrêté.
   proxy:
     build:
       context: .
@@ -8,7 +9,8 @@ services:
     ports:
       - "${PROXY_PORT:-8088}:8080"
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/"]
+      # 127.0.0.1 et pas localhost : dans le conteneur, localhost désigne ::1 (IPv6), où Nginx n'écoute pas.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
       interval: 30s
       timeout: 5s
       retries: 3

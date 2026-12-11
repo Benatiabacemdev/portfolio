@@ -22,5 +22,6 @@ RUN npm run build
 # --- Étape 2 : Nginx sans root (écoute sur 8080), avec seulement out/ ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx/proxy_headers.inc /etc/nginx/proxy_headers.inc
 COPY --from=build /app/out /usr/share/nginx/html
 EXPOSE 8080

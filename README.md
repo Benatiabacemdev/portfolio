@@ -73,8 +73,10 @@ docker compose down               # arrêt
 Lancer un seul service : `docker compose up --build -d proxy` (ou `backend`).
 Si un `uvicorn` local occupe déjà le port 8000 : `BACKEND_PORT=8001 docker compose up -d backend`.
 
-> **En cours (Phase 3)** : le proxy ne transmet pas encore `/api/*` au backend.
-> Le chat ne fonctionne donc pas encore sur le port 8088 ; utilisez le mode développement ci-dessous.
+Le proxy ne dépend pas du backend : si le backend est arrêté, le site reste servi et le chat
+affiche « indisponible ». Il refonctionne dès que le backend redémarre, sans relancer le proxy.
+
+> Le backend lit `LLM_PROVIDER` dans `.env` : avec `openai`, chaque question du chat est un vrai appel payant.
 
 ## Développement local (sans Docker)
 

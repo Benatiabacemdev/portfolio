@@ -3,6 +3,7 @@
 *
 
 !deploy/nginx/default.conf
+!deploy/nginx/proxy_headers.inc
 
 !frontend/package.json
 !frontend/package-lock.json

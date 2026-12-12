@@ -1,0 +1,10 @@
+# Surcharge pour le test de charge : le backend répond avec le faux fournisseur, quel que soit le .env.
+# docker compose -f docker-compose.yml -f tests/load/compose.mock.yml up --build -d backend
+services:
+  backend:
+    environment:
+      LLM_PROVIDER: mock
+      # Délai avant le premier morceau, comme un vrai LLM (valeur par défaut, écrite ici pour être explicite).
+      MOCK_DELAY_S: "3"
+      # Les milliers de questions du test ne doivent pas remplir les journaux du chat.
+      CHAT_LOG_ENABLED: "false"

@@ -170,6 +170,38 @@ Les tests `llm` vérifient le comportement du vrai bot : fidélité au CV, refus
 refus des questions hors sujet, résistance aux tentatives d'injection. Relancez-les après chaque
 changement des consignes (`backend/app/prompt.py`), du modèle ou du CV.
 
+### Test de charge (k6)
+
+Le script `tests/load/chat.js` envoie des questions en boucle à `POST /api/chat`, **toujours avec le
+faux fournisseur** : `tests/load/compose.mock.yml` impose `LLM_PROVIDER=mock`, quel que soit le `.env`.
+Par sécurité, le script pose d'abord une question et s'arrête si la réponse ne vient pas du faux fournisseur.
+
+Il vise le backend directement (port local 8000), pas Nginx : k6 envoie tout depuis une seule IP, et
+le rate limit refuserait presque tout en 429. k6 tourne dans Docker, rien à installer.
+
+```bash
+docker compose -f docker-compose.yml -f tests/load/compose.mock.yml up --build -d backend
+docker run --rm -i --add-host=host.docker.internal:host-gateway -v "$PWD/tests/load:/s" \
+  grafana/k6 run /s/chat.js                        # scénario nominal
+#  … grafana/k6 run -e SCENARIO=saturation /s/chat.js
+docker compose down                                 # puis relancer la pile normale
+```
+
+Sous PowerShell, remplacer le `\` de fin de ligne par `` ` ``. Sous Git Bash, préfixer `docker run` par
+`MSYS_NO_PATHCONV=1` : sinon `/s/chat.js` est réécrit en chemin Windows.
+Si le port 8000 est pris (uvicorn local), lancer le backend avec `BACKEND_PORT=8002` et ajouter
+`-e BASE_URL=http://host.docker.internal:8002` après `run`.
+
+| Scénario | Visiteurs simultanés | Attendu | Mesuré (2026-12-12, poste local) |
+|---|---|---|---|
+| `nominal` | jusqu'à 20 (= `LLM_MAX_CONCURRENCY`) | personne n'attend : ≈ `MOCK_DELAY_S` (3 s) | 316 questions, 100 % terminées, p95 = 3,02 s |
+| `saturation` | jusqu'à 60 | les visiteurs en trop attendent leur tour, tous servis avant `LLM_TIMEOUT_S` (30 s) | 570 questions, 100 % terminées, p95 = 7,4 s, débit plafonné à ≈ 6 questions/s |
+
+Le test échoue si une question n'est pas terminée par `event: done`, s'il y a un `event: error`, une
+erreur HTTP, ou si le p95 dépasse 6 s (nominal) ou 30 s (saturation). Pendant les tests, le backend est
+resté sous 5 % de CPU et environ 60 Mo de mémoire : la limite vient du sémaphore, pas de la machine.
+Avec un vrai LLM, le débit dépend surtout des quotas du compte OpenAI.
+
 ## Configuration
 
 Toutes les variables sont décrites dans `.env.example`. Les principales :

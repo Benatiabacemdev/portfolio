@@ -6,6 +6,9 @@ services:
     build:
       context: .
       dockerfile: deploy/nginx/Dockerfile
+    environment:
+      # Questions par minute et par IP sur /api/chat (lu dans le .env de la racine, 10 par défaut).
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-10}
     ports:
       - "${PROXY_PORT:-8088}:8080"
     healthcheck:

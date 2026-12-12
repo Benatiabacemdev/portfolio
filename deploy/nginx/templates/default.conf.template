@@ -1,5 +1,15 @@
 # Site statique + /api/* vers le backend (même origine : pas de CORS en production).
-# Rate limit et en-têtes de sécurité : étape suivante.
+#
+# MODÈLE : au démarrage du conteneur, l'image Nginx le copie dans /etc/nginx/conf.d/default.conf
+# en remplaçant ${RATE_LIMIT_PER_MIN}. Seules les variables RATE_LIMIT_* sont remplacées
+# (NGINX_ENVSUBST_FILTER dans le Dockerfile) : $host, $uri, $remote_addr… restent intacts.
+
+# --- Rate limit du chat, par IP ---
+# 10 Mo de mémoire partagée ≈ 160 000 IP suivies.
+limit_req_zone $binary_remote_addr zone=chat:10m rate=${RATE_LIMIT_PER_MIN}r/m;
+# Par défaut Nginx répond 503 : le front attend 429 pour afficher « trop de questions ».
+limit_req_status 429;
+limit_req_log_level warn;
 
 server {
     listen 8080;
@@ -14,9 +24,29 @@ server {
     # SON port (8080), faux derrière Docker (8088) ou un TLS en amont.
     absolute_redirect off;
 
+    # Taille maximale d'une requête (le corps de POST /api/chat : question + historique).
+    # Le front envoie l'historique complet : 256 Ko laissent une longue conversation passer.
+    # Au-delà : 413, affiché par le chat comme une question refusée.
+    client_max_body_size 256k;
+
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml text/plain;
     gzip_min_length 1024;
+
+    # --- En-têtes de sécurité, sur toutes les réponses ---
+    # merge : un location qui ajoute ses propres en-têtes (Cache-Control) garde aussi ceux-ci.
+    # Sans cette directive (Nginx ≥ 1.29.3), Nginx les supprimerait sans prévenir.
+    add_header_inherit merge;
+    # Le navigateur ne devine pas le type d'un fichier (un .txt ne devient pas un script).
+    add_header X-Content-Type-Options "nosniff" always;
+    # Le site ne peut pas être affiché dans une iframe d'un autre site (clickjacking).
+    # Remplacé à l'étape CSP par frame-ancestors 'none', gardé pour les vieux navigateurs.
+    add_header X-Frame-Options "DENY" always;
+    # Vers un autre site, seul le domaine est transmis (pas le chemin de la page).
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # Fonctions du navigateur dont le site n'a pas besoin.
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    # HSTS (Strict-Transport-Security) : seulement une fois le TLS en place (étape 6).
 
     # trailingSlash: true -> chaque page est un dossier avec index.html.
     location / {
@@ -50,6 +80,10 @@ server {
 
     # Chat en streaming (SSE) : chaque morceau doit partir dès qu'il arrive.
     location = /api/chat {
+        # ${RATE_LIMIT_PER_MIN} questions par minute et par IP en régime continu ;
+        # burst=5 nodelay : jusqu'à 5 questions de plus d'un coup (relances rapides), servies sans attente.
+        limit_req zone=chat burst=5 nodelay;
+
         proxy_pass $backend;
         include /etc/nginx/proxy_headers.inc;
 

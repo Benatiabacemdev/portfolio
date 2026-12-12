@@ -103,6 +103,37 @@ npm run build      # export statique dans frontend/out/
 
 Sous Windows, si PowerShell bloque `npm` (stratégie d'exécution) : utilisez `npm.cmd run dev`.
 
+## Protections du chat
+
+Une requête vers `POST /api/chat` traverse plusieurs couches. Chacune arrête ce que la précédente
+laisse passer.
+
+| Couche | Où | Ce qui est bloqué | Réponse |
+|---|---|---|---|
+| Limite de requêtes par IP | Nginx : `limit_req` sur `location = /api/chat` | Plus de `RATE_LIMIT_PER_MIN` questions par minute (10), plus une rafale de 5 | 429 |
+| Taille de la requête | Nginx : `client_max_body_size 256k` | Un corps de plus de 256 Ko, refusé avant d'arriver au backend | 413 |
+| Bornes de la requête | Backend : modèles Pydantic (`app/chat.py`) | Plus de 100 messages, un message de plus de 20 000 caractères | 422 |
+| Contrôles métier | Backend : `prepare_chat` | Langue inconnue, question vide ou de plus de `MAX_MESSAGE_CHARS` caractères | 400 |
+| Historique filtré | Backend : `sanitize_history` | Rôle `system` envoyé par le client, messages au-delà des `MAX_HISTORY_TURNS` derniers échanges, messages trop longs (coupés) | (silencieux) |
+| Appels simultanés | Backend : sémaphore (`app/guards.py`) | Plus de `LLM_MAX_CONCURRENCY` appels au LLM en même temps : les suivants attendent | – |
+| Délai global | Backend : `LLM_TIMEOUT_S` | Une réponse qui dépasse 30 s | `event: error` |
+
+- **Rate limit** : Nginx garde un compteur par IP (`$binary_remote_addr`) et libère une place toutes
+  les 6 s. Les 5 places de rafale sont servies sans attente (`nodelay`). Quand le compteur est plein,
+  Nginx répond 429 lui-même, sans contacter le backend. Les requêtes invalides comptent aussi.
+  Seul `/api/chat` est limité : les pages et `/api/health` ne le sont pas.
+- **Valeur de la limite** : `.env` → `environment` du service `proxy` (Compose) → modèle
+  `deploy/nginx/templates/default.conf.template`, transformé au démarrage du conteneur. Seules les
+  variables `RATE_LIMIT_*` y sont remplacées (`NGINX_ENVSUBST_FILTER`).
+- **Front** : `chatStream.ts` transforme 429 en « trop de questions » et les autres erreurs 4xx en
+  « question refusée ». La longueur maximale du champ de saisie n'aide que le visiteur : ce n'est pas
+  une protection, puisqu'on peut appeler l'API sans passer par la page.
+- **Limites** : des visiteurs derrière la même IP (bureau, VPN) partagent le quota. Une attaque
+  répartie sur beaucoup d'IP échappe à la limite par IP : le sémaphore borne alors la charge, et un
+  **plafond de dépense mensuel côté OpenAI** borne le coût.
+- **Tests** : les couches du backend sont couvertes par pytest (`test_chat.py`, `test_guards.py`).
+  Les règles Nginx sont vérifiées à la main pour l'instant (`curl` : 429, 413, en-têtes).
+
 ## Tests
 
 ```bash
@@ -128,5 +159,6 @@ Toutes les variables sont décrites dans `.env.example`. Les principales :
 | `LLM_MODEL` | `gpt-4o-mini` | Modèle utilisé |
 | `LLM_TIMEOUT_S` | `30` | Délai maximal d'une réponse complète |
 | `LLM_MAX_CONCURRENCY` | `20` | Appels simultanés au fournisseur |
+| `RATE_LIMIT_PER_MIN` | `10` | Questions par minute et par IP (Nginx, plus une rafale de 5). Au-delà : 429 |
 | `CORS_ORIGINS` | vide | Dev seulement. En production, le site et l'API partagent la même origine |
 | `PROXY_PORT` / `BACKEND_PORT` | `8088` / `8000` | Ports locaux |

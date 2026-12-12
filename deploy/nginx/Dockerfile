@@ -21,7 +21,11 @@ RUN npm run build
 
 # --- Étape 2 : Nginx sans root (écoute sur 8080), avec seulement out/ ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine
-COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
+# Au démarrage, l'image transforme templates/*.template en conf.d/*.conf (envsubst).
+# Seules les variables RATE_LIMIT_* sont remplacées : les variables Nginx ($host…) restent intactes.
+ENV NGINX_ENVSUBST_FILTER=^RATE_LIMIT_ \
+    RATE_LIMIT_PER_MIN=10
+COPY deploy/nginx/templates/ /etc/nginx/templates/
 COPY deploy/nginx/proxy_headers.inc /etc/nginx/proxy_headers.inc
 COPY --from=build /app/out /usr/share/nginx/html
 EXPOSE 8080

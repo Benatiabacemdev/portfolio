@@ -2,7 +2,7 @@
 # Liste blanche : tout est exclu, puis on autorise le strict nécessaire.
 *
 
-!deploy/nginx/default.conf
+!deploy/nginx/templates/
 !deploy/nginx/proxy_headers.inc
 
 !frontend/package.json

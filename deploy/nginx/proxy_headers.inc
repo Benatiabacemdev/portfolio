@@ -6,6 +6,6 @@ proxy_http_version 1.1;
 proxy_set_header Connection "";
 
 proxy_set_header Host $host;
-proxy_set_header X-Real-IP $remote_addr;
-proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 proxy_set_header X-Forwarded-Proto $scheme;
+# Pas de X-Real-IP ni de X-Forwarded-For : le backend n'a pas besoin de l'IP des visiteurs (RGPD,
+# minimisation). Elle ne sert qu'au rate limit, fait ici par Nginx, en mémoire.

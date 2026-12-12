@@ -3,6 +3,8 @@ content/cv.*.md
 !content/cv.example.md
 *.pdf
 .env
+# Questions et réponses des visiteurs (CHAT_LOG_ENABLED en local)
+data/
 tests/content/forbidden.local.txt
 
 # Outils

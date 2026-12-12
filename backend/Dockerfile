@@ -17,10 +17,14 @@ COPY app ./app
 
 # Le CV est monté par Docker Compose en lecture seule, il n'est jamais copié dans l'image.
 ENV PATH="/app/.venv/bin:$PATH" \
-    CONTENT_DIR=/content
+    CONTENT_DIR=/content \
+    CHAT_LOG_DIR=/data/chat-logs
 
 # Pas de root dans le conteneur.
 RUN useradd --system --no-create-home appuser
+# Journaux du chat (CHAT_LOG_ENABLED) : volume nommé monté ici par Docker Compose. Docker copie le
+# propriétaire de ce dossier dans un volume neuf : appuser peut donc y écrire.
+RUN mkdir -p /data/chat-logs && chown appuser /data/chat-logs
 USER appuser
 
 EXPOSE 8000

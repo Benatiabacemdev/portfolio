@@ -1,10 +1,12 @@
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app import llm
+from app.chat import PreparedChat, chat
 from app.config import get_settings
 from app.llm import mock_provider
 from app.main import app
@@ -134,3 +136,80 @@ def test_un_fournisseur_trop_lent_devient_un_evenement_error(client, monkeypatch
     monkeypatch.setitem(llm._PROVIDERS, "mock", slow_stream_chat)
     events = parse_sse(ask(client, [{"role": "user", "content": "Bonjour"}]).text)
     assert events == [("error", "Le service est momentanément indisponible. Réessayez dans un instant.")]
+
+
+# --- Enregistrement des échanges (CHAT_LOG_ENABLED) ---
+
+
+def logged_entries(directory):
+    return [json.loads(line) for path in sorted(directory.glob("chat-*.jsonl")) for line in path.read_text("utf-8").splitlines()]
+
+
+@pytest.fixture
+def log_dir(tmp_path, make_settings):
+    """Active l'enregistrement dans un dossier temporaire."""
+    directory = tmp_path / "chat-logs"
+    app.dependency_overrides[get_settings] = lambda: make_settings(
+        llm_provider="mock", max_message_chars=50, chat_log_enabled=True, chat_log_dir=directory
+    )
+    return directory
+
+
+def test_un_echange_complet_est_enregistre(client, recorder, log_dir):
+    ask(client, [{"role": "user", "content": "q0"}, {"role": "assistant", "content": "r0"}, {"role": "user", "content": " Bonjour "}])
+
+    [entry] = logged_entries(log_dir)
+    assert entry | {"ts": None} == {"ts": None, "lang": "fr", "status": "done", "question": "Bonjour", "answer": "Bonjour"}
+
+
+def test_rien_n_est_enregistre_par_defaut(client, recorder, tmp_path, make_settings):
+    directory = tmp_path / "chat-logs"
+    app.dependency_overrides[get_settings] = lambda: make_settings(llm_provider="mock", chat_log_dir=directory)
+    ask(client, [{"role": "user", "content": "Bonjour"}])
+    assert not directory.exists()
+
+
+def test_une_erreur_du_fournisseur_est_enregistree_avec_la_reponse_partielle(client, monkeypatch, log_dir):
+    async def failing_stream_chat(system, messages, settings):
+        yield "début "
+        raise RuntimeError("panne")
+
+    monkeypatch.setitem(llm._PROVIDERS, "mock", failing_stream_chat)
+    ask(client, [{"role": "user", "content": "Bonjour"}])
+
+    [entry] = logged_entries(log_dir)
+    assert (entry["status"], entry["answer"]) == ("error", "début ")
+
+
+def test_un_echec_d_enregistrement_n_empeche_pas_la_reponse(client, recorder, tmp_path, make_settings):
+    blocking_file = tmp_path / "pas-un-dossier"
+    blocking_file.write_text("")
+    app.dependency_overrides[get_settings] = lambda: make_settings(
+        llm_provider="mock", chat_log_enabled=True, chat_log_dir=blocking_file
+    )
+    events = parse_sse(ask(client, [{"role": "user", "content": "Bonjour"}]).text)
+    assert events[-1][0] == "done"
+
+
+@pytest.mark.anyio
+async def test_un_visiteur_qui_part_est_enregistre_comme_interrompu(tmp_path, make_settings, monkeypatch):
+    directory = tmp_path / "chat-logs"
+    settings = make_settings(llm_provider="mock", chat_log_enabled=True, chat_log_dir=directory)
+
+    async def endless_stream_chat(system, messages, settings):
+        yield "début "
+        await asyncio.sleep(5)
+        yield "jamais envoyé"
+
+    monkeypatch.setitem(llm._PROVIDERS, "mock", endless_stream_chat)
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(llm_semaphore=asyncio.Semaphore(1))))
+    prepared = PreparedChat(
+        lang="fr", question="Bonjour", system="PROMPT", messages=[{"role": "user", "content": "Bonjour"}]
+    )
+
+    events = chat(prepared, request, settings)
+    await anext(events)
+    await events.aclose()  # ce que fait Starlette quand le navigateur ferme la connexion
+
+    [entry] = logged_entries(directory)
+    assert (entry["status"], entry["answer"]) == ("interrupted", "début ")

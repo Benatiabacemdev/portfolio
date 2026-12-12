@@ -140,6 +140,7 @@ export function Chat({ lang, texts }: Props) {
           placeholder={texts.placeholder}
           maxLength={MAX_QUESTION_CHARS}
           rows={2}
+          aria-describedby={texts.privacy ? "chat-privacy" : undefined}
         />
         {busy ? (
           <button type="button" className={styles.stop} onClick={() => controllerRef.current?.abort()}>
@@ -149,6 +150,12 @@ export function Chat({ lang, texts }: Props) {
           <button type="submit" className={styles.send} disabled={!input.trim()}>
             {texts.send}
           </button>
+        )}
+        {/* Mention RGPD : lue avant d'envoyer, et par les lecteurs d'écran avec le champ. */}
+        {texts.privacy && (
+          <p id="chat-privacy" className={styles.privacy}>
+            {texts.privacy}
+          </p>
         )}
       </form>
     </div>

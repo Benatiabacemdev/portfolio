@@ -99,6 +99,7 @@
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: flex-end;
   padding: 12px 0 16px;
@@ -155,4 +156,12 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Mention RGPD : seconde ligne du formulaire, sous le champ et le bouton. */
+.privacy {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
 }

@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
+from app.chat_log import Status, record_exchange
 from app.config import Settings, get_settings
 from app.guards import guarded_stream
 from app.llm import ChatMessage, get_stream_chat
@@ -43,6 +44,8 @@ class ChatRequest(BaseModel):
 
 
 class PreparedChat(BaseModel):
+    lang: str
+    question: str
     system: str
     messages: list[ChatMessage]
 
@@ -74,7 +77,12 @@ def prepare_chat(
     if len(question.content.strip()) > settings.max_message_chars:
         raise HTTPException(400, f"La question dépasse {settings.max_message_chars} caractères.")
 
-    return PreparedChat(system=system, messages=sanitize_history(body.messages, settings))
+    return PreparedChat(
+        lang=body.lang,
+        question=question.content.strip(),
+        system=system,
+        messages=sanitize_history(body.messages, settings),
+    )
 
 
 @router.post("/api/chat", response_class=EventSourceResponse)
@@ -86,12 +94,25 @@ async def chat(
     stream = guarded_stream(
         get_stream_chat(settings), chat.system, chat.messages, settings, request.app.state.llm_semaphore
     )
+    answer: list[str] = []
+    # Si le visiteur part (fermeture de la page, bouton Stop), Starlette ferme ce générateur pendant
+    # un yield : le statut reste « interrupted » et le finally enregistre la réponse partielle.
+    status: Status = "interrupted"
     try:
-        async for text in stream:
-            yield ServerSentEvent(data=text)
-    except Exception as exc:
-        # Ni la question ni la réponse dans les logs (données des visiteurs) : seulement le type d'erreur.
-        logger.error("Échec du fournisseur LLM : %s", type(exc).__name__)
-        yield ServerSentEvent(event="error", data=ERROR_MESSAGE)
-        return
-    yield ServerSentEvent(event="done", data="")
+        try:
+            async for text in stream:
+                answer.append(text)
+                yield ServerSentEvent(data=text)
+        except Exception as exc:
+            # Ni la question ni la réponse dans les logs (données des visiteurs) : seulement le type d'erreur.
+            logger.error("Échec du fournisseur LLM : %s", type(exc).__name__)
+            status = "error"
+            yield ServerSentEvent(event="error", data=ERROR_MESSAGE)
+            return
+        status = "done"
+        yield ServerSentEvent(event="done", data="")
+    finally:
+        if settings.chat_log_enabled:
+            record_exchange(
+                settings.chat_log_dir, lang=chat.lang, question=chat.question, answer="".join(answer), status=status
+            )

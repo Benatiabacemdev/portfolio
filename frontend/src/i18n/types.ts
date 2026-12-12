@@ -90,6 +90,9 @@ export type Ui = {
     assistantLabel: string;
     /** Affiché tant que le premier morceau de la réponse n'est pas arrivé. */
     thinking: string;
+    /** Mention RGPD sous le champ (enregistrement des échanges, CHAT_LOG_ENABLED) ; vide = non affichée.
+     * La durée annoncée doit correspondre à CHAT_LOG_RETENTION_DAYS du backend. */
+    privacy: string;
     /** Un message par cause d'échec (src/lib/chatStream.ts). */
     errors: Record<ChatErrorKind, string>;
   };

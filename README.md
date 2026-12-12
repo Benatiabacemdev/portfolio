@@ -134,6 +134,28 @@ laisse passer.
 - **Tests** : les couches du backend sont couvertes par pytest (`test_chat.py`, `test_guards.py`).
   Les règles Nginx sont vérifiées à la main pour l'instant (`curl` : 429, 413, en-têtes).
 
+## Données des visiteurs
+
+- **IP** : utilisée seulement par Nginx pour le rate limit, dans des compteurs en mémoire qui
+  s'effacent seuls. Elle n'est ni transmise au backend (pas de `X-Real-IP` ni de `X-Forwarded-For`)
+  ni écrite dans le journal d'accès (format `noip`). Le journal d'erreurs est au niveau `error` : les
+  refus du rate limit, qui portent l'IP, n'y sont plus écrits. Seule une vraie erreur de Nginx
+  (backend injoignable…) contient encore l'IP.
+- **Journaux Docker** : 3 fichiers de 10 Mo au plus par service (`x-logging` dans `docker-compose.yml`).
+- **Questions et réponses** (`CHAT_LOG_ENABLED=true`) : un fichier JSONL par jour dans le volume
+  `chat-logs` (en local : `data/chat-logs/`, gitignoré). Une ligne par échange : date, langue, statut
+  (`done`, `error`, `interrupted`), question, réponse. Ni IP ni identifiant. Les fichiers plus vieux
+  que `CHAT_LOG_RETENTION_DAYS` (90) sont supprimés au démarrage du backend puis chaque jour.
+  La page du chat l'annonce sous le champ de saisie (`ui.chat.privacy`) : **si la durée change,
+  modifier aussi ce texte**.
+
+Lire les échanges enregistrés :
+
+```bash
+docker compose exec backend sh -c 'cat /data/chat-logs/*.jsonl'
+docker compose cp backend:/data/chat-logs ./chat-logs-copie   # copie locale (à ne pas commiter)
+```
+
 ## Tests
 
 ```bash
@@ -160,5 +182,7 @@ Toutes les variables sont décrites dans `.env.example`. Les principales :
 | `LLM_TIMEOUT_S` | `30` | Délai maximal d'une réponse complète |
 | `LLM_MAX_CONCURRENCY` | `20` | Appels simultanés au fournisseur |
 | `RATE_LIMIT_PER_MIN` | `10` | Questions par minute et par IP (Nginx, plus une rafale de 5). Au-delà : 429 |
+| `CHAT_LOG_ENABLED` | `false` | Enregistre les questions et réponses (à activer en production) |
+| `CHAT_LOG_RETENTION_DAYS` | `90` | Durée de conservation des échanges, en jours |
 | `CORS_ORIGINS` | vide | Dev seulement. En production, le site et l'API partagent la même origine |
 | `PROXY_PORT` / `BACKEND_PORT` | `8088` / `8000` | Ports locaux |

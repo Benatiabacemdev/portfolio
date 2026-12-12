@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     # Développement seulement (next dev sur un autre port). Vide en production : Nginx sert site et API sur la même origine.
     cors_origins: list[str] = []
 
+    # Enregistrement des questions et réponses (app/chat_log.py). Désactivé par défaut : à activer en production,
+    # avec la mention affichée sur la page du chat. Dans Docker : le volume chat-logs.
+    chat_log_enabled: bool = False
+    chat_log_dir: Path = REPO_ROOT / "data" / "chat-logs"
+    chat_log_retention_days: int = 90
+
 
 @lru_cache
 def get_settings() -> Settings:

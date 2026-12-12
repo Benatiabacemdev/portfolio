@@ -52,6 +52,7 @@
     "userLabel": "Vous",
     "assistantLabel": "Assistant IA",
     "thinking": "Rédaction de la réponse…",
+    "privacy": "Les questions et réponses sont enregistrées sans adresse IP et conservées 90 jours, pour améliorer l'assistant. N'indiquez pas de données personnelles.",
     "errors": {
       "rejected": "Cette question n'a pas pu être envoyée. Raccourcissez-la et réessayez.",
       "rateLimited": "Trop de questions en peu de temps. Patientez une minute avant de réessayer.",

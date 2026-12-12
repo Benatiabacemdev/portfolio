@@ -11,11 +11,23 @@ limit_req_zone $binary_remote_addr zone=chat:10m rate=${RATE_LIMIT_PER_MIN}r/m;
 limit_req_status 429;
 limit_req_log_level warn;
 
+# --- Journaux, sans IP (RGPD) ---
+# L'IP des visiteurs sert seulement au rate limit, en mémoire (les compteurs s'effacent seuls).
+# Le format par défaut (« combined ») commence par $remote_addr : il est remplacé par celui-ci.
+log_format noip '[$time_local] "$request" $status $body_bytes_sent $request_time "$http_referer" "$http_user_agent"';
+
 server {
     listen 8080;
     server_name _;
 
     root /usr/share/nginx/html;
+
+    access_log /var/log/nginx/access.log noip;
+    # Niveau error : les refus du rate limit (niveau warn, voir limit_req_log_level) ne sont plus écrits,
+    # car Nginx y ajoute toujours « client: <IP> ». Les 429 restent visibles dans le journal d'accès.
+    # Limite : une vraie erreur (backend injoignable…) porte encore l'IP ; la rotation de Docker
+    # (logging dans docker-compose.yml) borne sa durée de vie.
+    error_log /var/log/nginx/error.log error;
 
     # Ne pas annoncer la version de Nginx.
     server_tokens off;

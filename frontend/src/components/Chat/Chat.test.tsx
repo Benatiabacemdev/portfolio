@@ -204,3 +204,14 @@ test("quitter la page coupe la requête en cours (le serveur libère sa place)",
   act(() => unmount());
   expect(signal?.aborted).toBe(true);
 });
+
+test("la mention sur l'enregistrement est visible avant d'écrire et décrit le champ", () => {
+  const { input } = renderChat();
+  expect(texts.privacy).not.toBe("");
+  expect(input).toHaveAccessibleDescription(texts.privacy);
+});
+
+test("sans texte, la mention sur l'enregistrement n'est pas affichée", () => {
+  render(<Chat lang="fr" texts={{ ...texts, privacy: "" }} />);
+  expect(screen.getByRole("textbox", { name: texts.inputLabel })).not.toHaveAccessibleDescription();
+});

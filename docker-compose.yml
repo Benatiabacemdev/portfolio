@@ -1,4 +1,13 @@
 # Lancement : docker compose up --build -d, puis http://localhost:8088
+
+# Journaux des conteneurs (sortie standard) : sans limite, Docker les garde jusqu'à la suppression
+# du conteneur. 3 fichiers de 10 Mo au plus par service, les plus anciens sont effacés.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # Nginx : site statique (build Next.js dans l'image) et /api/* vers le backend.
   # Pas de depends_on : le site doit démarrer et rester servi même si le backend est arrêté.
@@ -18,7 +27,7 @@ services:
       timeout: 5s
       retries: 3
     restart: unless-stopped
-
+    logging: *logging
 
   backend:
     build: ./backend
@@ -26,10 +35,15 @@ services:
       - path: .env
         required: false  # sans .env, le backend démarre en mode mock
     environment:
+      # Imposés ici : une valeur locale du .env (chemin Windows…) ne doit pas les remplacer.
       CONTENT_DIR: /content
+      CHAT_LOG_DIR: /data/chat-logs
     volumes:
       # Les cv.<lang>.md restent hors de l'image et hors de Git ; lecture seule.
       - ./content:/content:ro
+      # Questions et réponses enregistrées (CHAT_LOG_ENABLED), conservées entre deux redémarrages.
+      # Lecture : docker compose exec backend sh -c 'cat /data/chat-logs/*.jsonl'
+      - chat-logs:/data/chat-logs
     ports:
       # 127.0.0.1 seulement : jamais exposé sur Internet (Nginx passera par le réseau interne de Compose).
       # Sert au test de charge k6 et au débogage local.
@@ -40,3 +54,7 @@ services:
       timeout: 5s
       retries: 3
     restart: unless-stopped
+    logging: *logging
+
+volumes:
+  chat-logs:

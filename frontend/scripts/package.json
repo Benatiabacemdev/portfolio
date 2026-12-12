@@ -1,0 +1,4 @@
+{
+  "//": "Scripts lancés directement par Node (modules ES, types retirés par Node 22).",
+  "type": "module"
+}

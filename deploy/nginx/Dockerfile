@@ -17,7 +17,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
-RUN npm run build
+# Puis la CSP : empreinte sha256 de chaque script en ligne écrit par Next dans out/ (csp.inc).
+RUN npm run build && npm run csp
 
 # --- Étape 2 : Nginx sans root (écoute sur 8080), avec seulement out/ ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine
@@ -27,5 +28,6 @@ ENV NGINX_ENVSUBST_FILTER=^RATE_LIMIT_ \
     RATE_LIMIT_PER_MIN=10
 COPY deploy/nginx/templates/ /etc/nginx/templates/
 COPY deploy/nginx/proxy_headers.inc /etc/nginx/proxy_headers.inc
+COPY --from=build /app/csp.inc /etc/nginx/csp.inc
 COPY --from=build /app/out /usr/share/nginx/html
 EXPOSE 8080

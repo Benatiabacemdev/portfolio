@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "csp": "node scripts/build-csp.ts out csp.inc",
     "start": "next start",
     "lint": "eslint",
     "test": "jest"

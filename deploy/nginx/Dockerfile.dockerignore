@@ -11,6 +11,7 @@
 !frontend/tsconfig.json
 !frontend/src/
 !frontend/public/
+!frontend/scripts/
 
 # Jamais dans l'image, même sous un dossier autorisé :
 # - frontend/.env.local (NEXT_PUBLIC_API_BASE=http://localhost:8000) n'est pas dans la liste blanche ;

@@ -52,12 +52,15 @@ server {
     # Le navigateur ne devine pas le type d'un fichier (un .txt ne devient pas un script).
     add_header X-Content-Type-Options "nosniff" always;
     # Le site ne peut pas être affiché dans une iframe d'un autre site (clickjacking).
-    # Remplacé à l'étape CSP par frame-ancestors 'none', gardé pour les vieux navigateurs.
+    # Doublé par frame-ancestors 'none' dans la CSP, gardé pour les vieux navigateurs.
     add_header X-Frame-Options "DENY" always;
     # Vers un autre site, seul le domaine est transmis (pas le chemin de la page).
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     # Fonctions du navigateur dont le site n'a pas besoin.
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    # Content-Security-Policy : scripts du site seulement, ceux en ligne autorisés par empreinte.
+    # Fichier généré au build de l'image (frontend/scripts/build-csp.ts), propre à chaque build.
+    include /etc/nginx/csp.inc;
     # HSTS (Strict-Transport-Security) : seulement une fois le TLS en place (étape 6).
 
     # trailingSlash: true -> chaque page est un dossier avec index.html.

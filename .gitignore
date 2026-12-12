@@ -16,6 +16,8 @@ node_modules/
 frontend/.next/
 frontend/out/
 frontend/build/
+# CSP générée après le build (npm run csp)
+frontend/csp.inc
 frontend/next-env.d.ts
 
 # Python

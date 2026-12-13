@@ -2,6 +2,7 @@ import json
 import logging
 from datetime import UTC, date, datetime
 
+from app import chat_log
 from app.chat_log import purge_old_logs, record_exchange
 
 NOW = datetime(2026, 12, 12, 14, 3, 11, tzinfo=UTC)
@@ -94,3 +95,45 @@ def test_le_demarrage_du_serveur_purge_les_vieux_journaux(tmp_path, make_setting
         pass
 
     assert [p.name for p in logs.iterdir()] == [today.name]
+
+
+def test_les_caracteres_de_controle_c1_sont_echappes(tmp_path):
+    # U+009B (CSI) ou U+009D (OSC) écrits tels quels peuvent piloter le terminal de qui lit le fichier avec cat.
+    record_exchange(tmp_path, lang="fr", question="a\u009b31mb\u0085c d\u007fé", answer="r", status="done", now=NOW)
+
+    raw = (tmp_path / "chat-2026-12-12.jsonl").read_text(encoding="utf-8")
+    assert not any(c in raw for c in "\u009b\u0085 \u007f")
+    assert "é" in raw
+    assert read_lines(tmp_path / "chat-2026-12-12.jsonl")[0]["question"] == "a\u009b31mb\u0085c d\u007fé"
+
+
+def test_au_dela_du_budget_les_plus_vieux_fichiers_sont_supprimes(tmp_path):
+    # 2 × 480 octets + la nouvelle ligne (≈ 95 octets) dépassent 1000 : le plus vieux doit partir, pas l'autre.
+    (tmp_path / "chat-2026-12-01.jsonl").write_text("x" * 480)
+    (tmp_path / "chat-2026-12-05.jsonl").write_text("x" * 480)
+    (tmp_path / "notes.txt").write_text("x" * 5000)  # hors du compte : seuls les journaux du chat sont gérés
+
+    record_exchange(tmp_path, lang="fr", question="q", answer="r", status="done", now=NOW, max_bytes=1000)
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["chat-2026-12-05.jsonl", "chat-2026-12-12.jsonl", "notes.txt"]
+    assert read_lines(tmp_path / "chat-2026-12-12.jsonl")[0]["question"] == "q"
+
+
+def test_le_fichier_du_jour_plein_bloque_l_ecriture_sans_effacer_le_reste(tmp_path, caplog, monkeypatch):
+    monkeypatch.setattr(chat_log, "_budget_warned_on", None)
+    (tmp_path / "chat-2026-12-01.jsonl").write_text("x" * 100)
+    today = tmp_path / "chat-2026-12-12.jsonl"
+    today.write_text("x" * 990)
+
+    with caplog.at_level(logging.WARNING):
+        for _ in range(3):
+            record_exchange(tmp_path, lang="fr", question="Question privée", answer="r", status="done", now=NOW, max_bytes=1000)
+
+    # Effacer l'historique ne libérerait pas assez de place : on n'écrit plus jusqu'au lendemain.
+    assert today.read_text() == "x" * 990
+    assert (tmp_path / "chat-2026-12-01.jsonl").exists()
+    assert "Question privée" not in caplog.text
+    assert caplog.text.lower().count("budget") == 1  # un seul avertissement par jour, pas un par requête
+
+    record_exchange(tmp_path, lang="fr", question="q", answer="r", status="done", now=NOW.replace(day=13), max_bytes=1000)
+    assert (tmp_path / "chat-2026-12-13.jsonl").exists()

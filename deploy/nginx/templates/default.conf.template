@@ -87,8 +87,16 @@ server {
     resolver 127.0.0.11 valid=10s ipv6=off;
     set $backend http://backend:8000;
 
-    # Sans URI après $backend, l'URL d'origine est transmise telle quelle (/api/... des deux côtés).
+    # LISTE BLANCHE : seules les routes nommées ci-dessous atteignent le backend, tout le reste de /api/ -> 404.
+    # Une route ajoutée au backend (ex. /api/contact) doit avoir son propre location ici.
+    # Raison : un location /api/ ouvert laissait passer /api/chat%0A sans rate limit. Nginx décode %0A,
+    # le chemin ne correspond plus à « = /api/chat », mais Starlette l'acceptait quand même comme /api/chat.
     location /api/ {
+        return 404;
+    }
+
+    # Sans URI après $backend, l'URL d'origine est transmise telle quelle (/api/... des deux côtés).
+    location = /api/health {
         proxy_pass $backend;
         include /etc/nginx/proxy_headers.inc;
     }

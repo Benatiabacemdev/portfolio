@@ -145,7 +145,10 @@ laisse passer.
 - **Questions et réponses** (`CHAT_LOG_ENABLED=true`) : un fichier JSONL par jour dans le volume
   `chat-logs` (en local : `data/chat-logs/`, gitignoré). Une ligne par échange : date, langue, statut
   (`done`, `error`, `interrupted`), question, réponse. Ni IP ni identifiant. Les fichiers plus vieux
-  que `CHAT_LOG_RETENTION_DAYS` (90) sont supprimés au démarrage du backend puis chaque jour.
+  que `CHAT_LOG_RETENTION_DAYS` (30) sont supprimés au démarrage du backend puis chaque jour.
+  Budget disque `CHAT_LOG_MAX_MB` (200 Mo) : au-delà, les fichiers les plus anciens sont supprimés
+  avant leur échéance ; si le fichier du jour remplit à lui seul le budget (abus), plus rien n'est
+  écrit jusqu'au lendemain. Les caractères de contrôle sont échappés (`\uXXXX`) dans les fichiers.
   La page du chat l'annonce sous le champ de saisie (`ui.chat.privacy`) : **si la durée change,
   modifier aussi ce texte**.
 
@@ -222,6 +225,7 @@ Toutes les variables sont décrites dans `.env.example`. Les principales :
 | `LLM_MAX_CONCURRENCY` | `20` | Appels simultanés au fournisseur |
 | `RATE_LIMIT_PER_MIN` | `10` | Questions par minute et par IP (Nginx, plus une rafale de 5). Au-delà : 429 |
 | `CHAT_LOG_ENABLED` | `false` | Enregistre les questions et réponses (à activer en production) |
-| `CHAT_LOG_RETENTION_DAYS` | `90` | Durée de conservation des échanges, en jours |
+| `CHAT_LOG_RETENTION_DAYS` | `30` | Durée maximale de conservation des échanges, en jours |
+| `CHAT_LOG_MAX_MB` | `200` | Budget disque des échanges enregistrés (les plus anciens partent d'abord) |
 | `CORS_ORIGINS` | vide | Dev seulement. En production, le site et l'API partagent la même origine |
 | `PROXY_PORT` / `BACKEND_PORT` | `8088` / `8000` | Ports locaux |

@@ -19,7 +19,10 @@ services:
       # Questions par minute et par IP sur /api/chat (lu dans le .env de la racine, 10 par défaut).
       RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-10}
     ports:
-      - "${PROXY_PORT:-8088}:8080"
+      # IPv4 seulement. Avec un port publié aussi en IPv6, le proxy de Docker transmet les visiteurs IPv6
+      # avec l'adresse de sa passerelle : ils partageraient tous un seul compteur du rate limit.
+      # Sur le VPS : pas d'enregistrement DNS AAAA pour le domaine.
+      - "0.0.0.0:${PROXY_PORT:-8088}:8080"
     healthcheck:
       # 127.0.0.1 et pas localhost : dans le conteneur, localhost désigne ::1 (IPv6), où Nginx n'écoute pas.
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]

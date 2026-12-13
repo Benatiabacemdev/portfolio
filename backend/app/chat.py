@@ -114,5 +114,10 @@ async def chat(
     finally:
         if settings.chat_log_enabled:
             record_exchange(
-                settings.chat_log_dir, lang=chat.lang, question=chat.question, answer="".join(answer), status=status
+                settings.chat_log_dir,
+                lang=chat.lang,
+                question=chat.question,
+                answer="".join(answer),
+                status=status,
+                max_bytes=settings.chat_log_max_mb * 1024 * 1024,
             )

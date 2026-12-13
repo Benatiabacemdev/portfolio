@@ -40,7 +40,9 @@ class Settings(BaseSettings):
     # avec la mention affichée sur la page du chat. Dans Docker : le volume chat-logs.
     chat_log_enabled: bool = False
     chat_log_dir: Path = REPO_ROOT / "data" / "chat-logs"
-    chat_log_retention_days: int = 90
+    # Durée maximale : les plus anciens partent plus tôt si le budget disque est atteint (app/chat_log.py).
+    chat_log_retention_days: int = 30
+    chat_log_max_mb: int = 200
 
 
 @lru_cache

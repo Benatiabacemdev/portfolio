@@ -53,7 +53,8 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      # Version complète obligatoire : depuis la v8, setup-uv ne publie plus d'étiquette majeure (@v10 introuvable).
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           # Même version que l'image Docker du backend.
           version: "0.7.2"

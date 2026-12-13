@@ -1,0 +1,93 @@
+# Intégration continue : à chaque push et chaque pull request, tests et build, sans rien publier.
+#
+# Les fichiers privés (content/cv.*.md, profile.json, photos, .env) ne sont pas dans le dépôt :
+# - le front est construit avec le gabarit profile.example.json et sans photo (initiales) ;
+# - les tests qui lisent le vrai cv.fr.md sont ignorés ;
+# - aucun appel au vrai LLM : les tests « llm » sont exclus par défaut (pyproject.toml), le backend est en mode mock.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule le passage précédent, devenu inutile.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Front (lint, types, Jest, build, CSP)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test -- --ci
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      # Échoue si le HTML contient du code en ligne que la CSP ne peut pas autoriser (onclick=, javascript:).
+      - run: npm run csp
+
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          # Même version que l'image Docker du backend.
+          version: "0.7.2"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      # --locked : échoue si uv.lock ne correspond plus à pyproject.toml.
+      - run: uv sync --locked
+      - run: uv run pytest
+
+  docker:
+    name: Images Docker (build sans publication)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Backend
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: false
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+      # L'image du proxy refuse de se construire sans profile.json (REQUIRE_PROFILE=1).
+      # Ici le gabarit suffit : on vérifie le Dockerfile, la liste blanche et la génération de la CSP.
+      - name: Profil factice pour le build
+        run: |
+          for example in frontend/src/content/*/profile.example.json; do
+            cp "$example" "${example%.example.json}.json"
+          done
+      - name: Proxy (site statique + Nginx)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/nginx/Dockerfile
+          push: false
+          cache-from: type=gha,scope=proxy
+          cache-to: type=gha,scope=proxy,mode=max

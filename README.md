@@ -170,6 +170,13 @@ Les tests `llm` vérifient le comportement du vrai bot : fidélité au CV, refus
 refus des questions hors sujet, résistance aux tentatives d'injection. Relancez-les après chaque
 changement des consignes (`backend/app/prompt.py`), du modèle ou du CV.
 
+### Intégration continue
+
+`.github/workflows/ci.yml` (GitHub Actions) tourne à chaque push sur `develop` ou `main` et à chaque
+pull request : lint, types, Jest, build du site et génération de la CSP ; pytest (sans les tests `llm`) ;
+build des deux images Docker, sans publication. Les fichiers privés n'étant pas dans le dépôt, le site
+est construit avec `profile.example.json` et sans photo, et les tests qui lisent `cv.fr.md` sont ignorés.
+
 ### Test de charge (k6)
 
 Le script `tests/load/chat.js` envoie des questions en boucle à `POST /api/chat`, **toujours avec le

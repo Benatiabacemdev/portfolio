@@ -1,0 +1,50 @@
+# Production sur le VPS : HTTPS avec Let's Encrypt. S'ajoute à docker-compose.yml :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+# Procédure complète (premier certificat, staging, HSTS) : README, « Mise en ligne sur le VPS ».
+# Variables lues dans le .env de la racine : DOMAIN (obligatoire), LETSENCRYPT_EMAIL, HSTS_MAX_AGE.
+
+services:
+  proxy:
+    environment:
+      # Choisit les modèles HTTPS de l'image (deploy/nginx/templates-tls/).
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates-tls
+      DOMAIN: ${DOMAIN:?DOMAIN manquant dans .env (ex. portfolio.exemple.fr)}
+      # 300 s au départ ; 31536000 (1 an) une fois le site et le renouvellement vérifiés.
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-300}
+    ports: !override
+      # Seuls 80 et 443 sont publiés : Docker ouvre ses ports sans passer par ufw,
+      # le 8088 du mode local ne doit donc pas exister ici. IPv4 seulement (pas d'AAAA dans le DNS).
+      - "0.0.0.0:80:8080"
+      - "0.0.0.0:443:8443"
+    volumes:
+      - certbot-www:/var/www/certbot:ro
+      - certs:/etc/nginx/certs:ro
+
+  backend:
+    # Rien à publier : Nginx joint le backend par le réseau interne de Compose.
+    ports: !reset []
+
+  # Renouvellement : toutes les 12 h, certbot ne renouvelle qu'à moins de 30 jours de l'expiration.
+  # Mode webroot : Nginx sert le fichier de vérification déposé dans certbot-www.
+  certbot:
+    image: certbot/certbot:v5.11.0
+    entrypoint: ["sh", "/hooks/renew-loop.sh"]
+    volumes:
+      - certbot-etc:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+      - certs:/certs
+      - ./deploy/certbot:/hooks:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  # Comptes et certificats Let's Encrypt (réservés à root).
+  certbot-etc:
+  # Fichiers de vérification de Let's Encrypt, servis par Nginx sur le port 80.
+  certbot-www:
+  # Copie du certificat lisible par Nginx (sans root), écrite par deploy/certbot/deploy-hook.sh.
+  certs:

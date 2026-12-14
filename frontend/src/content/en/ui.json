@@ -8,7 +8,8 @@
     "expertise": "[EN] Expertise",
     "technologies": "[EN] Technologies",
     "chat": "[EN] AI chat",
-    "contact": "[EN] Contact"
+    "contact": "[EN] Contact",
+    "menu": "[EN] Menu"
   },
   "hero": {
     "chatCta": "[EN] Chat with my AI",
@@ -32,6 +33,7 @@
   },
   "contact": {
     "text": "[EN] …",
+    "emailCta": "[EN] Email me",
     "linkedinCta": "[EN] Contact me on LinkedIn",
     "chatCta": "[EN] Ask my AI"
   },

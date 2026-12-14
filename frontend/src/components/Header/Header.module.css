@@ -30,9 +30,6 @@
 .nav {
   display: flex;
   gap: 20px;
-  /* Sur petit écran, la navigation défile horizontalement au lieu de déborder. */
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .link {
@@ -45,4 +42,113 @@
 .link:hover,
 .link:focus-visible {
   color: var(--color-primary);
+}
+
+/* Bouton du menu : masqué sur ordinateur. */
+.toggle {
+  display: none;
+}
+
+/*
+ * Petit écran : le nom à gauche, le bouton « Menu » à droite ; la navigation s'ouvre sous la barre,
+ * sur toute la largeur. 720px : en dessous, les 5 liens et le nom ne tiennent plus sur une ligne.
+ */
+@media (max-width: 720px) {
+  .toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .toggle:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .toggleIcon {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .toggleIcon path {
+    transform-origin: 12px 12px;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .menu[data-open="true"] .barTop {
+    transform: translateY(5px) rotate(45deg);
+  }
+
+  .menu[data-open="true"] .barMiddle {
+    opacity: 0;
+  }
+
+  .menu[data-open="true"] .barBottom {
+    transform: translateY(-5px) rotate(-45deg);
+  }
+
+  /* Panneau sous la barre (le header est en position: sticky, donc repère du positionnement). */
+  .nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    padding: 8px var(--space-page) 16px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--color-text) 25%, transparent);
+    /* Fermé : invisible et hors de la tabulation (visibility), sans le retirer du DOM. */
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -8px;
+    transition:
+      opacity 0.18s ease,
+      translate 0.18s ease,
+      visibility 0s linear 0.18s;
+  }
+
+  .menu[data-open="true"] .nav {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity 0.18s ease,
+      translate 0.18s ease;
+  }
+
+  /* Cibles tactiles de 48px de haut. */
+  .link {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    font-size: 16px;
+    color: var(--color-text);
+  }
+
+  .link + .link {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .toggleIcon path {
+    transition: none !important;
+  }
 }

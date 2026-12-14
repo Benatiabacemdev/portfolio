@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { getContent } from "@/i18n/content";
 import { Header } from "./Header";
@@ -37,4 +38,50 @@ test("la barre est un <header> avec une navigation", () => {
   renderHeader();
   expect(screen.getByRole("banner")).toBeInTheDocument();
   expect(screen.getByRole("navigation")).toBeInTheDocument();
+});
+
+describe("menu mobile", () => {
+  // Le bouton n'est visible que sur petit écran (CSS) ; jsdom ne lit pas le CSS, il est donc toujours là.
+  const menuButton = () => screen.getByRole("button", { name: ui.nav.menu });
+
+  test("le bouton est fermé au départ et désigne la navigation qu'il contrôle", () => {
+    renderHeader();
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton()).toHaveAttribute("aria-controls", screen.getByRole("navigation").id);
+  });
+
+  test("un clic ouvre puis referme le menu", async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    await user.click(menuButton());
+    expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+    await user.click(menuButton());
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("choisir un lien referme le menu", async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    await user.click(menuButton());
+    await user.click(screen.getByRole("link", { name: ui.nav.expertise }));
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Échap referme le menu et rend le focus au bouton", async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    await user.click(menuButton());
+    screen.getByRole("link", { name: ui.nav.contact }).focus();
+    await user.keyboard("{Escape}");
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton()).toHaveFocus();
+  });
+
+  test("un clic en dehors du menu le referme", async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    await user.click(menuButton());
+    await user.click(document.body);
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+  });
 });

@@ -111,14 +111,18 @@
   color: var(--color-muted);
 }
 
-/* Titre du métier = h1 de la page (référencement et lecteurs d'écran). */
+/* Titre du métier = h1 de la page (référencement et lecteurs d'écran).
+   C'est l'élément le plus visible après la photo : grand, en casse normale, couleur du texte.
+   text-wrap: balance répartit les mots sur deux lignes de longueur proche sur mobile. */
 .title {
-  margin: 0 0 20px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-primary);
+  max-width: 40ch;
+  margin: 0 0 18px;
+  font-size: clamp(30px, 4.2vw, 36px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--color-heading);
 }
 
 /* Description + actions. La grille permet de replier le bloc (1fr → 0fr) pendant l'animation. */
@@ -134,11 +138,11 @@
 
 /* Description. Largeur limitée pour un texte centré lisible. */
 .text {
-  max-width: 52ch;
+  max-width: 56ch;
   margin: 0 auto 12px;
-  font-size: clamp(18px, 2.4vw, 21px);
-  line-height: 1.5;
-  color: var(--color-text);
+  font-size: clamp(16px, 1.9vw, 18px);
+  line-height: 1.6;
+  color: var(--color-muted);
 }
 
 .actions {

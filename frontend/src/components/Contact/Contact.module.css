@@ -7,41 +7,67 @@
 }
 
 .text {
-  margin: 0 0 6px;
+  margin: 0 0 18px;
   font-size: 18px;
   font-weight: 600;
 }
 
-.availability {
-  margin: 0 0 18px;
-  font-size: 14px;
-  color: var(--color-muted);
-}
-
-.actions {
+/* Rangée des moyens de contact directs (icônes), au-dessus du chat. */
+.links {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
-.linkedin,
+.iconLink,
+.iconPlaceholder {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.iconLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  color: #fff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.iconLink:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--color-primary) 60%, transparent);
+}
+
+.iconLink:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  outline-offset: 3px;
+}
+
+.iconPlaceholder {
+  display: inline-block;
+}
+
 .chat {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
+  border: 1px solid var(--color-primary);
   border-radius: 6px;
   font-weight: 600;
+  color: var(--color-primary);
   text-decoration: none;
 }
 
-.linkedin {
-  background: var(--color-primary);
-  color: #fff;
-}
+@media (prefers-reduced-motion: reduce) {
+  .iconLink {
+    transition: none;
+  }
 
-.chat {
-  border: 1px solid var(--color-primary);
-  color: var(--color-primary);
+  .iconLink:hover {
+    transform: none;
+  }
 }

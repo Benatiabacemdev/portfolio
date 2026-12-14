@@ -4,7 +4,8 @@
     "title": "Titre du métier",
     "description": "Description du profil en deux ou trois phrases, reformulée (aucune phrase copiée du CV).",
     "availability": "Disponible à partir de …",
-    "location": "Région"
+    "location": "Région",
+    "email": "contact@exemple.fr"
   },
   "keyFigures": [
     {

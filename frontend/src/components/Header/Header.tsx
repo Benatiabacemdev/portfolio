@@ -4,6 +4,7 @@ import type { Locale } from "@/i18n/config";
 import { localePath } from "@/i18n/paths";
 import type { Ui } from "@/i18n/types";
 import styles from "./Header.module.css";
+import { NavMenu } from "./NavMenu";
 
 type HeaderProps = {
   lang: Locale;
@@ -14,6 +15,7 @@ type HeaderProps = {
 // Barre horizontale collée en haut (position: sticky) : c'est la page qui défile.
 // Les ancres pointent vers l'accueil (/#section) pour marcher aussi depuis /chat.
 // localePath : pas de préfixe pour le français (langue par défaut), /en/... pour l'anglais.
+// Le header reste un composant serveur ; seul NavMenu (bouton du menu mobile) est un composant client.
 export function Header({ lang, name, ui }: HeaderProps) {
   const home = localePath(lang, "/");
   const links = [
@@ -30,13 +32,7 @@ export function Header({ lang, name, ui }: HeaderProps) {
         <Link className={styles.brand} href={home}>
           {name}
         </Link>
-        <nav className={styles.nav}>
-          {links.map((link) => (
-            <Link className={styles.link} href={link.href} key={link.href}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        <NavMenu links={links} menuLabel={ui.nav.menu} />
       </div>
     </header>
   );

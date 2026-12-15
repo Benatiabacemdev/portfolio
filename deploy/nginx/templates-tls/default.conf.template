@@ -1,0 +1,77 @@
+# Mode HTTPS (production, choisi par docker-compose.prod.yml via NGINX_ENVSUBST_TEMPLATE_DIR).
+# Variables remplacées au démarrage : ${DOMAIN} et ${HSTS_MAX_AGE} (voir NGINX_ENVSUBST_FILTER).
+#
+# L'image tourne sans root : Nginx écoute sur 8080 (HTTP) et 8443 (HTTPS) ;
+# Docker publie les ports 80 et 443 du VPS vers ces deux ports.
+# Certificat : fichiers copiés par le crochet de certbot (deploy/certbot/deploy-hook.sh)
+# dans le volume monté sur /etc/nginx/certs. Sans eux, Nginx refuse de démarrer :
+# obtenir le premier certificat AVANT le premier démarrage (README, « Mise en ligne »).
+
+# --- HTTP : validation Let's Encrypt, puis redirection vers HTTPS ---
+server {
+    listen 8080;
+    server_name ${DOMAIN};
+    server_tokens off;
+    access_log /var/log/nginx/access.log noip;
+    error_log /var/log/nginx/error.log error;
+
+    # Fichier de vérification déposé par certbot (renouvellement en mode webroot).
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # Le domaine est écrit en dur (et non $host) : un en-tête Host forgé ne peut pas détourner la redirection.
+    location / {
+        return 301 https://${DOMAIN}$request_uri;
+    }
+}
+
+# --- Requêtes avec un autre nom (robots qui scannent l'adresse IP…) ---
+# HTTP : sonde du healthcheck Docker (http://127.0.0.1:8080/healthz), sinon connexion fermée sans réponse.
+server {
+    listen 8080 default_server;
+    server_name _;
+    server_tokens off;
+    access_log off;
+
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 444;
+    }
+}
+
+# HTTPS : poignée de main TLS refusée, sans montrer le certificat du site.
+server {
+    listen 8443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+# --- HTTPS : le site ---
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+
+    # Configuration « intermediate » de Mozilla : TLS 1.2 et 1.3, chiffrements modernes.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    include /etc/nginx/site.inc;
+
+    # HSTS : le navigateur utilisera toujours HTTPS pour ce domaine, pendant HSTS_MAX_AGE secondes.
+    # Court au départ (300 s) ; passer à 31536000 (1 an) une fois le site et le renouvellement vérifiés.
+    # Jamais includeSubDomains : les autres sous-domaines du domaine parent ne relèvent pas de ce projet.
+    add_header Strict-Transport-Security "max-age=${HSTS_MAX_AGE}" always;
+}

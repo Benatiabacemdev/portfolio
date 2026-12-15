@@ -9,6 +9,8 @@
   --color-surface: #ffffff;
   --color-border: #e3e8f0;
   --color-text: #1b2a41;
+  /* Titres (h1 du Hero, h2 des sections) : bleu profond, proche du fond de la photo. */
+  --color-heading: #0f3d87;
   --color-muted: #5b6b82;
 
   --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;

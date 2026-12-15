@@ -1,0 +1,18 @@
+# Réglages du niveau http, communs aux deux modes (HTTP local et HTTPS de production).
+# Préfixe 00- : chargé avant default.conf, qui utilise le format de journal et la zone définis ici.
+#
+# MODÈLE : au démarrage, l'image Nginx le copie dans /etc/nginx/conf.d/ en remplaçant les variables
+# listées par NGINX_ENVSUBST_FILTER (Dockerfile). $host, $uri, $remote_addr… restent intacts.
+
+# --- Rate limit du chat, par IP ---
+# 10 Mo de mémoire partagée ≈ 160 000 IP suivies.
+limit_req_zone $binary_remote_addr zone=chat:10m rate=${RATE_LIMIT_PER_MIN}r/m;
+# Par défaut Nginx répond 503 : le front attend 429 pour afficher « trop de questions ».
+limit_req_status 429;
+limit_req_log_level warn;
+
+# --- Journaux, sans IP (RGPD) ---
+# L'IP des visiteurs sert seulement au rate limit, en mémoire (les compteurs s'effacent seuls).
+# Le format par défaut (« combined ») commence par $remote_addr : il est remplacé par celui-ci.
+log_format noip '[$time_local] "$request" $status $body_bytes_sent $request_time "$http_referer" "$http_user_agent"';
+

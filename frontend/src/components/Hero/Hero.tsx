@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { site } from "@/config/site";
 import { localePath } from "@/i18n/paths";
+import { ChatIcon } from "../ChatIcon/ChatIcon";
 import { getInitials } from "@/lib/initials";
 import { resolvePublicFile } from "@/lib/publicFile";
 import type { SectionProps } from "../sectionProps";
@@ -61,7 +62,8 @@ export function Hero({ lang, profile, ui }: SectionProps) {
 
             <div className={styles.actions}>
               <Link className={styles.chatCta} href={localePath(lang, "/chat/")}>
-                <span aria-hidden="true">💬</span> {ui.hero.chatCta}
+                <ChatIcon />
+                {ui.hero.chatCta}
               </Link>
               <a className={styles.scrollHint} href="#chiffres">
                 {ui.hero.scrollHint} <span aria-hidden="true">↓</span>

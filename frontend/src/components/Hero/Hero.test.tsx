@@ -61,6 +61,13 @@ test("le bouton du chat pointe vers /chat/ (fr sans préfixe)", () => {
   );
 });
 
+test("le bouton du chat porte une icône au trait, pas un emoji", () => {
+  renderHero();
+  const link = screen.getByRole("link", { name: ui.hero.chatCta });
+  expect(link.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+  expect(link.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+});
+
 test("le lien de défilement pointe vers la section suivante (#chiffres)", () => {
   renderHero();
   expect(screen.getByRole("link", { name: new RegExp(ui.hero.scrollHint) })).toHaveAttribute(

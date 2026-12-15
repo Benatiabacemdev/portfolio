@@ -34,3 +34,6 @@ frontend/public/photo*
 
 # Profil réel du site : local seulement (le dépôt contient profile.example.json)
 frontend/src/content/*/profile.json
+
+.archify
+.archify/

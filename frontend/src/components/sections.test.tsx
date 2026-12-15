@@ -1,6 +1,7 @@
 // Tests des sections de défilement de l'accueil (contenu réel ou gabarit, selon ce qui est présent).
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 
 import { site } from "@/config/site";
 import { getContent } from "@/i18n/content";
@@ -137,6 +138,13 @@ describe("Contact", () => {
     expect(screen.getByRole("link", { name: new RegExp(ui.contact.chatCta) })).toHaveAttribute("href", "/chat/");
   });
 
+  test("le bouton du chat porte une icône au trait, pas un emoji", () => {
+    render(<Contact {...props} />);
+    const link = screen.getByRole("link", { name: ui.contact.chatCta });
+    expect(link.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(link.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
   test("sans URL LinkedIn configurée, pas de bouton LinkedIn", () => {
     site.linkedinUrl = "";
     render(<Contact {...props} />);
@@ -150,6 +158,41 @@ describe("Contact", () => {
     expect(link).toHaveAttribute("href", "https://www.linkedin.com/in/exemple");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  test("LinkedIn est une icône seule, nommée pour les lecteurs d'écran", () => {
+    site.linkedinUrl = "https://www.linkedin.com/in/exemple";
+    render(<Contact {...props} />);
+    const link = screen.getByRole("link", { name: ui.contact.linkedinCta });
+    expect(link.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(link.textContent).toBe("");
+  });
+
+  test("dans le navigateur, l'icône e-mail ouvre la messagerie vers l'adresse du profil", () => {
+    render(<Contact {...props} />);
+    const link = screen.getByRole("link", { name: ui.contact.emailCta });
+    expect(link).toHaveAttribute("href", `mailto:${profile.identity.email}`);
+    expect(link.textContent).toBe("");
+  });
+
+  test("le HTML généré au build ne contient pas l'adresse e-mail", () => {
+    const html = renderToString(<Contact {...props} />);
+    expect(html).not.toContain(profile.identity.email);
+    expect(html).not.toContain("mailto:");
+    expect(html).not.toContain("@");
+  });
+
+  test("sans adresse e-mail dans le profil, pas de bouton e-mail", () => {
+    const noEmail = { ...profile, identity: { ...profile.identity, email: "" } };
+    render(<Contact {...props} profile={noEmail} />);
+    expect(screen.queryByRole("link", { name: ui.contact.emailCta })).not.toBeInTheDocument();
+  });
+
+  test("le chat vient après LinkedIn et l'e-mail", () => {
+    render(<Contact {...props} />);
+    const email = screen.getByRole("link", { name: ui.contact.emailCta });
+    const chat = screen.getByRole("link", { name: ui.contact.chatCta });
+    expect(email.compareDocumentPosition(chat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test("aucune adresse e-mail ni numéro de téléphone n'est affiché", () => {

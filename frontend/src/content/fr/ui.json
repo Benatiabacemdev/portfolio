@@ -8,7 +8,8 @@
     "expertise": "Expertise",
     "technologies": "Technologies",
     "chat": "Chat IA",
-    "contact": "Contact"
+    "contact": "Contact",
+    "menu": "Menu"
   },
   "hero": {
     "chatCta": "Discuter avec mon IA",
@@ -33,6 +34,7 @@
   "contact": {
     "text": "Un projet SharePoint ou Microsoft 365 à confier ?",
     "linkedinCta": "Me contacter sur LinkedIn",
+    "emailCta": "M'écrire par e-mail",
     "chatCta": "Poser une question à mon IA"
   },
   "chat": {

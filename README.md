@@ -78,6 +78,60 @@ affiche « indisponible ». Il refonctionne dès que le backend redémarre, sans
 
 > Le backend lit `LLM_PROVIDER` dans `.env` : avec `openai`, chaque question du chat est un vrai appel payant.
 
+## Mise en ligne sur le VPS (HTTPS)
+
+En production, `docker-compose.prod.yml` s'ajoute à `docker-compose.yml` :
+
+- le proxy publie **seulement les ports 80 et 443** (Docker ouvre ses ports sans passer par le pare-feu `ufw`) ;
+- le port 80 sert la vérification de Let's Encrypt et redirige tout le reste vers HTTPS ;
+- le port 443 sert le site (TLS 1.2 et 1.3, HTTP/2, HSTS) ; un nom inconnu est refusé ;
+- le service `certbot` tente le renouvellement toutes les 12 h ; Nginx recharge le certificat toutes les 6 h ;
+- le backend n'est plus publié du tout (Nginx le joint par le réseau interne).
+
+Prérequis : Docker sur le VPS, ports 22, 80 et 443 ouverts, et un enregistrement DNS **A** du domaine
+vers l'IPv4 du VPS (**pas d'AAAA**).
+
+**1. Code et fichiers privés.** Sur le VPS : `git clone` du dépôt. Depuis le poste local, copier
+les fichiers privés (`scp`) : `content/cv.fr.md`, `frontend/src/content/fr/profile.json` (et `en/`),
+`frontend/public/photo2.jpg`, puis créer le `.env` à partir de `.env.example` :
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml   # « docker compose » sans -f utilise les deux
+DOMAIN=portfolio.exemple.fr
+LETSENCRYPT_EMAIL=contact@exemple.fr
+HSTS_MAX_AGE=300
+LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+CHAT_LOG_ENABLED=true
+```
+
+**2. Construire les images** : `sudo docker compose build`.
+
+**3. Premier certificat**, avant le premier démarrage (Nginx refuse de démarrer sans certificat).
+Le port 80 doit être libre : certbot y répond lui-même (`--standalone`).
+
+```bash
+# Essai à blanc sur l'environnement de test de Let's Encrypt (rien n'est enregistré)
+sudo docker compose run --rm -p 80:80 --entrypoint certbot certbot certonly --standalone \
+  --dry-run -d portfolio.exemple.fr -m contact@exemple.fr --agree-tos --no-eff-email
+
+# Puis le vrai certificat ; le crochet le copie dans le volume lu par Nginx
+sudo docker compose run --rm -p 80:80 --entrypoint certbot certbot certonly --standalone \
+  -d portfolio.exemple.fr -m contact@exemple.fr --agree-tos --no-eff-email \
+  --deploy-hook "sh /hooks/deploy-hook.sh"
+```
+
+**4. Démarrer** : `sudo docker compose up -d`, puis `sudo docker compose ps` (trois services, `healthy`).
+
+**5. Vérifier** : `https://<domaine>` (cadenas), `http://<domaine>` redirige vers HTTPS, le chat répond,
+`curl -sI https://<domaine>` montre `strict-transport-security`. Renouvellement à blanc :
+`sudo docker compose exec certbot certbot renew --webroot -w /var/www/certbot --dry-run`.
+
+**6. HSTS définitif**, une fois tout vérifié : `HSTS_MAX_AGE=31536000` dans `.env`, puis
+`sudo docker compose up -d proxy`.
+
+Mettre à jour le site : `git pull`, puis `sudo docker compose up --build -d`.
+
 ## Développement local (sans Docker)
 
 **Backend** (dans `backend/`) :
@@ -229,3 +283,6 @@ Toutes les variables sont décrites dans `.env.example`. Les principales :
 | `CHAT_LOG_MAX_MB` | `200` | Budget disque des échanges enregistrés (les plus anciens partent d'abord) |
 | `CORS_ORIGINS` | vide | Dev seulement. En production, le site et l'API partagent la même origine |
 | `PROXY_PORT` / `BACKEND_PORT` | `8088` / `8000` | Ports locaux |
+| `DOMAIN` | – | Production : nom de domaine du site (certificat, redirection HTTPS) |
+| `LETSENCRYPT_EMAIL` | – | Production : adresse prévenue par Let's Encrypt en cas de problème de certificat |
+| `HSTS_MAX_AGE` | `300` | Production : durée HSTS en secondes (1 an, `31536000`, une fois le site vérifié) |

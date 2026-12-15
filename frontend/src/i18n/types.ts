@@ -40,6 +40,8 @@ export type Profile = {
     description: string;
     availability: string;
     location: string;
+    /** Adresse de contact publique (alias dédié). Vide = pas de bouton e-mail. Jamais écrite en clair dans le HTML. */
+    email: string;
   };
   keyFigures: { value: string; label: string }[];
   experiences: Experience[];
@@ -59,6 +61,8 @@ export type Ui = {
     technologies: string;
     chat: string;
     contact: string;
+    /** Nom du bouton qui ouvre la navigation sur petit écran (lu par les lecteurs d'écran). */
+    menu: string;
   };
   hero: { chatCta: string; scrollHint: string };
   sections: {
@@ -71,7 +75,7 @@ export type Ui = {
   };
   experience: { present: string; highlightsTitle: string };
   certifications: { certificationsTitle: string; educationTitle: string };
-  contact: { text: string; linkedinCta: string; chatCta: string };
+  contact: { text: string; linkedinCta: string; emailCta: string; chatCta: string };
   chat: {
     /** h1 de la page /chat, lu par les lecteurs d'écran seulement (masqué à l'écran). */
     title: string;

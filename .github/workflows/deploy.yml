@@ -1,0 +1,122 @@
+# Déploiement continu (CD), étape 1 : publier les images sur GHCR (ghcr.io).
+#
+# Quand : après chaque passage RÉUSSI de la CI sur main (donc après la fusion d'une PR).
+# Ce que fait ce workflow :
+#   1. reconstitue les fichiers privés du site (profile.json fr/en, photo) depuis les secrets GitHub ;
+#   2. construit les deux images (proxy = site + Nginx, backend = FastAPI) ;
+#   3. les publie sur GHCR avec deux étiquettes : le SHA complet du commit et « latest » ;
+#   4. ne garde que les 5 dernières versions de chaque image.
+# Le déploiement sur le VPS sera ajouté ici à l'étape suivante.
+#
+# Ce que les images contiennent : le site construit (ce que voit un visiteur) et le code du backend.
+# Jamais : cv.fr.md, .env, ni l'adresse e-mail en clair (elle est encodée dans le site).
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Relancer à la main (onglet Actions) : republie les images du dernier commit de main.
+  # Ne publie que depuis main (refusé sur une autre branche choisie dans le menu).
+  workflow_dispatch:
+
+# Un seul déploiement à la fois ; un nouveau attend la fin du précédent au lieu de l'annuler.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  # Les noms d'images GHCR doivent être en minuscules.
+  IMAGE_PREFIX: ghcr.io/benatiabacemdev/portfolio
+
+jobs:
+  publish:
+    name: Publier les images
+    # workflow_run se déclenche aussi quand la CI échoue : on ne publie que si elle a réussi,
+    # et seulement pour un push sur CE dépôt. Le filtre « branches: [main] » regarde le nom de la
+    # branche, pas son dépôt : une PR venue d'un fork dont la branche s'appelle « main » passerait,
+    # et ferait construire son code avec nos secrets.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # publier et nettoyer les images sur GHCR avec le GITHUB_TOKEN
+    env:
+      # Le commit exact testé par la CI (et non le dernier de main, qui a pu avancer entre-temps).
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+
+      # Fichiers gitignorés, nécessaires au build du site. Les secrets passent par des variables
+      # d'environnement (jamais écrits dans la commande) : GitHub les masque dans les journaux.
+      - name: Fichiers privés du site
+        env:
+          PROFILE_FR_JSON: ${{ secrets.PROFILE_FR_JSON }}
+          PROFILE_EN_JSON: ${{ secrets.PROFILE_EN_JSON }}
+          PHOTO_JPG_B64: ${{ secrets.PHOTO_JPG_B64 }}
+        run: |
+          printf '%s' "$PROFILE_FR_JSON" > frontend/src/content/fr/profile.json
+          printf '%s' "$PROFILE_EN_JSON" > frontend/src/content/en/profile.json
+          printf '%s' "$PHOTO_JPG_B64" | base64 -d > frontend/public/photo2.jpg
+          # Contrôles : JSON valide et vraie image JPEG (un secret manquant donnerait un fichier vide).
+          python3 -m json.tool frontend/src/content/fr/profile.json > /dev/null
+          python3 -m json.tool frontend/src/content/en/profile.json > /dev/null
+          [ "$(head -c 2 frontend/public/photo2.jpg | od -An -tx1 | tr -d ' ')" = "ffd8" ]
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image backend
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-backend:${{ env.SHA }}
+            ${{ env.IMAGE_PREFIX }}-backend:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Image proxy (site + Nginx)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/nginx/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-proxy:${{ env.SHA }}
+            ${{ env.IMAGE_PREFIX }}-proxy:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          # Cache en lecture seule : l'étape de build contient profile.json, et le cache GitHub
+          # peut être lu par les workflows des pull requests. Le build du site prend ~1 min de plus.
+          cache-from: type=gha,scope=proxy
+
+      # Ne garder que les 5 dernières versions de chaque image (retour arrière possible,
+      # et une information retirée du profil disparaît de GHCR après 5 déploiements).
+      - name: Nettoyage GHCR (backend)
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: portfolio-backend
+          package-type: container
+          min-versions-to-keep: 5
+      - name: Nettoyage GHCR (proxy)
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: portfolio-proxy
+          package-type: container
+          min-versions-to-keep: 5

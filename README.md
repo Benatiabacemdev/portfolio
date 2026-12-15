@@ -130,7 +130,44 @@ sudo docker compose run --rm -p 80:80 --entrypoint certbot certbot certonly --st
 **6. HSTS définitif**, une fois tout vérifié : `HSTS_MAX_AGE=31536000` dans `.env`, puis
 `sudo docker compose up -d proxy`.
 
-Mettre à jour le site : `git pull`, puis `sudo docker compose up --build -d`.
+Mettre à jour le site sans déploiement continu : `git pull`, puis `sudo docker compose up --build -d`.
+
+### Déploiement continu (CD)
+
+Chaque fusion dans `main` met le site à jour, sans intervention (`.github/workflows/deploy.yml`) :
+
+1. la CI tourne sur `main` ; le workflow **Deploy** ne démarre que si elle réussit, et seulement pour
+   un push sur ce dépôt (jamais pour une pull request, ni pour un fork) ;
+2. il recrée `profile.json` (fr, en) et la photo depuis les secrets du dépôt (`PROFILE_FR_JSON`,
+   `PROFILE_EN_JSON`, `PHOTO_JPG_B64` : la photo en base64), construit les deux images et les publie,
+   **publiques**, sur GHCR (`ghcr.io/benatiabacemdev/portfolio-proxy` et `-backend`), étiquetées par le
+   SHA du commit et `latest` ; seules les 5 dernières versions sont gardées ;
+3. il se connecte au VPS en SSH avec l'utilisateur `deploy` et lance `deploy/deploy.sh`
+   (installé en `/usr/local/bin/portfolio-deploy`) : récupération des fichiers du commit dans
+   `/srv/portfolio`, téléchargement des images, redémarrage, attente des healthchecks, nettoyage ;
+4. il vérifie que `https://<domaine>/api/health` répond.
+
+Les images ne contiennent ni `cv.fr.md`, ni `.env`, ni l'adresse e-mail en clair : seulement ce que le
+site affiche, et le code. **Après une modification de `profile.json` ou de la photo, mettre à jour le
+secret correspondant**, sinon le site publié garde l'ancienne version.
+
+Sécurité du déploiement :
+
+- les secrets `VPS_HOST`, `VPS_SSH_KEY` et `VPS_KNOWN_HOSTS` sont dans l'environnement GitHub
+  `production`, réservé à `main` ;
+- la clé de GitHub est liée à une **commande forcée** dans `~deploy/.ssh/authorized_keys`
+  (`restrict,command="/usr/local/bin/portfolio-deploy"`) : elle ne peut que lancer le script, qui
+  n'accepte que le SHA complet d'un commit de `main` ;
+- `VPS_KNOWN_HOSTS` contient l'empreinte du serveur : GitHub refuse de se connecter à une autre machine ;
+- le script est une copie appartenant à root, hors du dépôt : à recopier après chaque modification de
+  `deploy/deploy.sh` (`sudo install -o root -g root -m 755 /srv/portfolio/deploy/deploy.sh /usr/local/bin/portfolio-deploy`).
+
+Sur le VPS, le `.env` contient `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.ghcr.yml`,
+`COMPOSE_PROJECT_NAME=portfolio` (les volumes du certificat et des journaux en dépendent) et
+`IMAGE_TAG`, le SHA en service, écrit par le script.
+
+Revenir à une version précédente (sur le VPS) :
+`sudo -u deploy SSH_ORIGINAL_COMMAND=<sha complet> /usr/local/bin/portfolio-deploy`.
 
 ## Développement local (sans Docker)
 

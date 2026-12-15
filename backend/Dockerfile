@@ -11,7 +11,8 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 # Dépendances d'abord : cette couche reste en cache tant que pyproject.toml et uv.lock ne changent pas.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev
+# Cache de téléchargement d'uv monté pendant le build seulement : il n'entre pas dans l'image.
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
 
 COPY app ./app
 

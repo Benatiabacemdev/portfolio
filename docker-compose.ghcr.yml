@@ -1,0 +1,15 @@
+# Production avec déploiement continu : les images sont téléchargées depuis GHCR au lieu d'être
+# construites sur le VPS. Elles sont publiées par .github/workflows/deploy.yml (une par commit de main).
+# S'ajoute aux deux autres fichiers, via COMPOSE_FILE dans le .env du VPS :
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.ghcr.yml
+# IMAGE_TAG (SHA complet du commit déployé) est écrit dans le .env par deploy/deploy.sh.
+
+services:
+  proxy:
+    image: ghcr.io/benatiabacemdev/portfolio-proxy:${IMAGE_TAG:?IMAGE_TAG manquant dans .env (SHA du commit déployé)}
+    # Jamais de build sur le VPS : l'image vient de GHCR (le site y est déjà construit).
+    build: !reset null
+
+  backend:
+    image: ghcr.io/benatiabacemdev/portfolio-backend:${IMAGE_TAG:?IMAGE_TAG manquant dans .env (SHA du commit déployé)}
+    build: !reset null

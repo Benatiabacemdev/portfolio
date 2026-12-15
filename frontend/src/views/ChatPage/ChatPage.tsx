@@ -1,5 +1,6 @@
 import { Avatar } from "@/components/Avatar/Avatar";
 import { Chat } from "@/components/Chat/Chat";
+import { VoiceAura } from "@/components/VoiceAura/VoiceAura";
 import { site } from "@/config/site";
 import type { Locale } from "@/i18n/config";
 import { getContent } from "@/i18n/content";
@@ -15,7 +16,11 @@ export function ChatPage({ lang }: { lang: Locale }) {
   return (
     <div className={styles.page}>
       <aside className={styles.aside}>
-        <Avatar name={profile.identity.name} priority size={140} />
+        {/* Photo entourée d'un spectre, qui s'anime pendant que l'assistant répond (CSS seul). */}
+        <span className={styles.photo}>
+          <Avatar name={profile.identity.name} priority size={140} />
+          <VoiceAura />
+        </span>
         <div className={styles.welcome}>
           <p className={styles.intro}>{ui.chat.intro}</p>
           {site.linkedinUrl && (

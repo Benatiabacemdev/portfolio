@@ -21,6 +21,14 @@
   text-align: center;
 }
 
+/* Cadre de la photo : référence du spectre (VoiceAura), positionné autour d'elle. */
+.photo {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
 .welcome {
   display: flex;
   flex-direction: column;

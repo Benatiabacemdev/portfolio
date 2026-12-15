@@ -1,12 +1,14 @@
-# Déploiement continu (CD), étape 1 : publier les images sur GHCR (ghcr.io).
+# Déploiement continu (CD) : publier les images sur GHCR (ghcr.io), puis mettre le VPS à jour.
 #
 # Quand : après chaque passage RÉUSSI de la CI sur main (donc après la fusion d'une PR).
 # Ce que fait ce workflow :
 #   1. reconstitue les fichiers privés du site (profile.json fr/en, photo) depuis les secrets GitHub ;
 #   2. construit les deux images (proxy = site + Nginx, backend = FastAPI) ;
 #   3. les publie sur GHCR avec deux étiquettes : le SHA complet du commit et « latest » ;
-#   4. ne garde que les 5 dernières versions de chaque image.
-# Le déploiement sur le VPS sera ajouté ici à l'étape suivante.
+#   4. ne garde que les 5 dernières versions de chaque image ;
+#   5. se connecte au VPS en SSH (utilisateur deploy, clé à commande forcée) : deploy/deploy.sh
+#      récupère les fichiers Compose du commit, télécharge les images et redémarre le site ;
+#   6. vérifie que le site répond.
 #
 # Ce que les images contiennent : le site construit (ce que voit un visiteur) et le code du backend.
 # Jamais : cv.fr.md, .env, ni l'adresse e-mail en clair (elle est encodée dans le site).
@@ -31,6 +33,8 @@ env:
   REGISTRY: ghcr.io
   # Les noms d'images GHCR doivent être en minuscules.
   IMAGE_PREFIX: ghcr.io/benatiabacemdev/portfolio
+  # Le commit exact testé par la CI (et non le dernier de main, qui a pu avancer entre-temps).
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   publish:
@@ -48,9 +52,6 @@ jobs:
     permissions:
       contents: read
       packages: write   # publier et nettoyer les images sur GHCR avec le GITHUB_TOKEN
-    env:
-      # Le commit exact testé par la CI (et non le dernier de main, qui a pu avancer entre-temps).
-      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -120,3 +121,37 @@ jobs:
           package-name: portfolio-proxy
           package-type: container
           min-versions-to-keep: 5
+
+  deploy:
+    name: Déployer sur le VPS
+    needs: publish
+    runs-on: ubuntu-latest
+    # Les secrets VPS_* sont rangés dans l'environnement « production » de GitHub, réservé à main :
+    # aucun autre workflow ni aucune autre branche ne peut les lire.
+    environment:
+      name: production
+      url: https://portfolio.nexygen.fr
+    permissions: {}   # ce job n'a besoin d'aucun droit sur le dépôt
+    steps:
+      - name: Clé SSH et empreinte du serveur
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Empreinte attendue du VPS : sans elle, ssh refuse (pas de « yes » automatique).
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # La commande envoyée (le SHA) est reçue par deploy.sh dans SSH_ORIGINAL_COMMAND :
+      # la clé ne peut rien lancer d'autre (commande forcée dans authorized_keys).
+      - name: Mise à jour du site
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: >-
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes
+          -o StrictHostKeyChecking=yes "deploy@$VPS_HOST" "$SHA"
+
+      - name: Vérification en ligne
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors https://portfolio.nexygen.fr/api/health

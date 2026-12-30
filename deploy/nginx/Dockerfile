@@ -35,4 +35,8 @@ COPY deploy/nginx/site.inc deploy/nginx/proxy_headers.inc /etc/nginx/
 COPY --chmod=755 deploy/nginx/reload-tls.sh /docker-entrypoint.d/40-reload-tls.sh
 COPY --from=build /app/csp.inc /etc/nginx/csp.inc
 COPY --from=build /app/out /usr/share/nginx/html
+# Dossier du journal des vues (volume page-views) : un volume neuf reprend ce propriétaire.
+USER root
+RUN install -d -o nginx -g nginx /var/log/nginx/views
+USER 101
 EXPOSE 8080 8443

@@ -23,6 +23,10 @@ services:
       # avec l'adresse de sa passerelle : ils partageraient tous un seul compteur du rate limit.
       # Sur le VPS : pas d'enregistrement DNS AAAA pour le domaine.
       - "0.0.0.0:${PROXY_PORT:-8088}:8080"
+    volumes:
+      # Une ligne par vue de l'accueil et du chat, sans donnée personnelle.
+      # Résumé par jour : deploy/stats/page-views.sh
+      - page-views:/var/log/nginx/views
     healthcheck:
       # 127.0.0.1 et pas localhost : dans le conteneur, localhost désigne ::1 (IPv6), où Nginx n'écoute pas.
       # /healthz répond 200 dans les deux modes (HTTP local et HTTPS de production).
@@ -62,3 +66,4 @@ services:
 
 volumes:
   chat-logs:
+  page-views:

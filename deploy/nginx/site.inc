@@ -5,6 +5,9 @@
 root /usr/share/nginx/html;
 
 access_log /var/log/nginx/access.log noip;
+# Vues de l'accueil et du chat (format views, 00-http.conf.template), dans le volume page-views :
+# le fichier survit aux redéploiements, contrairement aux journaux Docker.
+access_log /var/log/nginx/views/views.log views if=$view_page;
 # Niveau error : les refus du rate limit (niveau warn, voir limit_req_log_level) ne sont plus écrits,
 # car Nginx y ajoute toujours « client: <IP> ». Les 429 restent visibles dans le journal d'accès.
 # Limite : une vraie erreur (backend injoignable…) porte encore l'IP ; la rotation de Docker

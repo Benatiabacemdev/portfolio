@@ -250,6 +250,28 @@ docker compose exec backend sh -c 'cat /data/chat-logs/*.jsonl'
 docker compose cp backend:/data/chat-logs ./chat-logs-copie   # copie locale (à ne pas commiter)
 ```
 
+### Vues des pages
+
+Nginx écrit une ligne par vue de l'accueil (`/`) et du chat (`/chat/`) dans le volume `page-views` :
+date, page, `humain` ou `robot` (d'après le User-Agent). Ni IP, ni User-Agent, ni référent : rien de
+personnel, le fichier est gardé sans limite. Sont comptés les `GET` en 200 ou 304, paramètres compris
+(`/?utm_source=…` compte pour l'accueil). Le volume survit aux redéploiements.
+
+`deploy/stats/page-views.sh` (depuis la racine du dépôt) compte les vues de la veille (UTC) et ajoute
+une ligne à `data/page-views.csv` (gitignoré). Un jour déjà présent n'est pas ajouté deux fois ; un jour
+manqué se rattrape avec sa date en argument (`bash deploy/stats/page-views.sh 2026-12-29`).
+
+```
+date,accueil,chat,humains,robots
+2026-12-29,42,7,40,9
+```
+
+Sur le VPS, recalcul chaque nuit (`crontab -e` de l'utilisateur `deploy`) :
+
+```
+5 0 * * * cd /srv/portfolio && bash deploy/stats/page-views.sh > /dev/null
+```
+
 ## Tests
 
 ```bash

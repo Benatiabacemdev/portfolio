@@ -16,3 +16,23 @@ limit_req_log_level warn;
 # Le format par défaut (« combined ») commence par $remote_addr : il est remplacé par celui-ci.
 log_format noip '[$time_local] "$request" $status $body_bytes_sent $request_time "$http_referer" "$http_user_agent"';
 
+# --- Vues des pages (accueil et chat), comptées par deploy/stats/page-views.sh ---
+# Une ligne par vue : « 2026-12-29T10:12:01+00:00 /chat/ humain ». Ni IP, ni User-Agent, ni référent :
+# aucune donnée personnelle, le fichier peut être gardé sans limite (≈ 40 octets par vue).
+# $request_uri (adresse demandée, paramètres compris) et non $uri, que la directive index change
+# en /index.html avant l'écriture du journal. GET en 200 ou 304 (HTML en no-cache : un visiteur
+# qui revient reçoit souvent 304). /chat sans barre finale (301) n'est pas compté, /chat/ ensuite l'est.
+map "$request_method $status $request_uri" $view_page {
+    "~^GET (200|304) /(\?.*)?$"       "/";
+    "~^GET (200|304) /chat/(\?.*)?$"  "/chat/";
+    default                           "";
+}
+# access_log … if= : la ligne n'est écrite que si la valeur n'est ni vide ni « 0 ».
+# Robots : d'après le User-Agent (moteurs de recherche, aperçus de liens, outils, navigateurs sans écran).
+map $http_user_agent $view_origin {
+    ""                                                                         "robot";
+    "~*(bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|httpx|go-http|java/|okhttp|axios|node-fetch|headless|lighthouse|monitor|uptime|scan)" "robot";
+    default                                                                    "humain";
+}
+log_format views '$time_iso8601 $view_page $view_origin';
+
